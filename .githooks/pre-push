@@ -1,0 +1,59 @@
+#!/bin/sh
+# Lässt nur Commits des angemeldeten Git-Nutzers auf den Server.
+# Geprüft wird jeder Commit, der noch auf keinem Remote liegt:
+# Autor und Committer müssen user.email sein, keine Spur von Claude oder Anthropic.
+
+export LC_ALL=C.UTF-8
+
+nutzer_name=$(git config user.name)
+nutzer_mail=$(git config user.email)
+claude_spuren='co-authored-by:.*(claude|anthropic)|noreply@anthropic\.com|generated with \[?claude|claude-session:'
+
+fehler() {
+    echo "pre-push: $1" >&2
+    echo "Push abgebrochen. Siehe CLAUDE.md, Abschnitt \"Git\"." >&2
+    exit 1
+}
+
+klein() {
+    printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+if [ -z "$nutzer_name" ] || [ -z "$nutzer_mail" ]; then
+    fehler "user.name oder user.email ist nicht gesetzt."
+fi
+if printf '%s %s\n' "$nutzer_name" "$nutzer_mail" | grep -Eiq 'claude|anthropic'; then
+    fehler "Die Git-Identität '$nutzer_name <$nutzer_mail>' ist nicht die des Nutzers."
+fi
+
+# Git liefert pro Ziel eine Zeile: <lokale Ref> <lokaler SHA> <Remote-Ref> <Remote-SHA>
+while read -r lokal_ref lokal_sha remote_ref remote_sha; do
+    # Beim Löschen eines Branches besteht der lokale SHA nur aus Nullen.
+    case "$lokal_sha" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+
+    # Neu sind alle Commits, die noch auf keinem Remote-Branch liegen.
+    neue_commits=$(git rev-list "$lokal_sha" --not --remotes) ||
+        fehler "Die neuen Commits für $lokal_ref ließen sich nicht bestimmen."
+
+    for commit in $neue_commits; do
+        kurz=$(git log -1 --format='%h %s' "$commit")
+        autor_mail=$(git log -1 --format='%ae' "$commit")
+        committer_mail=$(git log -1 --format='%ce' "$commit")
+
+        if [ "$(klein "$autor_mail")" != "$(klein "$nutzer_mail")" ] ||
+           [ "$(klein "$committer_mail")" != "$(klein "$nutzer_mail")" ]; then
+            fehler "Commit '$kurz' stammt nicht von $nutzer_mail (Autor: $autor_mail, Committer: $committer_mail)."
+        fi
+        if git log -1 --format='%an %ae %cn %ce' "$commit" | grep -Eiq 'claude|anthropic'; then
+            fehler "Commit '$kurz' hat Claude oder Anthropic als Autor oder Committer."
+        fi
+        if git log -1 --format='%B' "$commit" | grep -Eiq "$claude_spuren"; then
+            fehler "Commit '$kurz' schreibt sich Claude oder Anthropic zu."
+        fi
+    done
+done
+
+exit 0

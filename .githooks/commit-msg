@@ -1,0 +1,61 @@
+#!/bin/sh
+# Prüft jede Commit-Nachricht im NuMa-Tutorium.
+# 1. Keine Zuschreibung an Claude oder Anthropic.
+# 2. Format nach CLAUDE.md, Abschnitt "Commit-Nachrichten".
+
+export LC_ALL=C.UTF-8
+
+datei="$1"
+# Kommentarzeilen ignorieren, so wie Git sie beim Speichern entfernt.
+nachricht=$(grep -v '^#' "$datei")
+kopf=$(printf '%s\n' "$nachricht" | sed -n '1p')
+zeile2=$(printf '%s\n' "$nachricht" | sed -n '2p')
+
+fehler() {
+    echo "commit-msg: $1" >&2
+    echo "Format siehe CLAUDE.md, Abschnitt \"Commit-Nachrichten\"." >&2
+    exit 1
+}
+
+# 1. Commits werden nie Claude oder Anthropic zugeschrieben.
+claude_spuren='co-authored-by:.*(claude|anthropic)|noreply@anthropic\.com|generated with \[?claude|claude-session:'
+if printf '%s\n' "$nachricht" | grep -Eiq "$claude_spuren"; then
+    fehler "Der Commit darf nicht Claude oder Anthropic zugeschrieben werden."
+fi
+
+# Nachrichten, die Git selbst erzeugt, bleiben unverändert.
+case "$kopf" in
+    "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+# 2. Kopfzeile: <typ>(<bereich>): <Zusammenfassung>
+typen='feat|fix|docs|refactor|plot|data|chore'
+bereich='T[0-9]+(/[0-9a-z]+)?|repo'
+if ! printf '%s\n' "$kopf" | grep -Eq "^($typen)\(($bereich)\): [^ ].*[^. ]$"; then
+    fehler "Kopfzeile passt nicht: '$kopf'
+Erwartet: <typ>(<bereich>): <Zusammenfassung>, z. B. 'feat(T2/3b): Rundungseinfluss untersuchen'.
+Typen: feat, fix, docs, refactor, plot, data, chore. Bereich: T<N>/<Task>, T<N> oder repo.
+Kein Punkt am Ende."
+fi
+
+laenge=$(printf '%s' "$kopf" | wc -m)
+if [ "$laenge" -gt 72 ]; then
+    fehler "Die Kopfzeile hat $laenge Zeichen, erlaubt sind 72."
+fi
+
+# Zwischen Kopfzeile und Text steht eine Leerzeile.
+if [ -n "$zeile2" ]; then
+    fehler "Zwischen Kopfzeile und Text fehlt die Leerzeile."
+fi
+
+# 3. feat, fix und refactor brauchen den Abschnitt "Was:".
+typ=${kopf%%(*}
+case "$typ" in
+    feat|fix|refactor)
+        if ! printf '%s\n' "$nachricht" | sed '1,2d' | grep -q '^Was:'; then
+            fehler "Bei '$typ' fehlt der Abschnitt 'Was:' mit Stichpunkten."
+        fi
+        ;;
+esac
+
+exit 0
