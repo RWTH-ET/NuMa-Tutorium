@@ -1,0 +1,2 @@
+# Git-Hooks brauchen LF-Zeilenenden, sonst scheitert die Shebang-Zeile.
+.githooks/* text eol=lf
