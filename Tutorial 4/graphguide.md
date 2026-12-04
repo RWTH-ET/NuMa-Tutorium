@@ -15,25 +15,28 @@ neue unten anhängen, bestehende nicht umfärben.
 
 | Bedeutung | Farbe | Marker/Linie | Konstante im Code | Verwendet in |
 |---|---|---|---|---|
-| Ziel / Toleranz | `black` | `--` | `FARBE_ZIEL` | |
-| Schranke / Referenz (z. B. exakte Lösung, Steigung $h^3$, Schranke $Th/2$) | `gray` | `--` | `FARBE_SCHRANKE` | Task a, Task b |
-| Zweite Referenz im selben Bild (z. B. Steigung $h^1$, Stabilitätsgrenze) | `gray` | `:` | `FARBE_SCHRANKE` | Task a, Task b |
-| Gewählte Punkte $z=h\lambda$ im Stabilitätsgebiet | `gray` | `x` (nur Marker) | `FARBE_SCHRANKE` | Task b |
+| Ziel / Toleranz | `black` | `--` | `FARBE_ZIEL` | Task c |
+| Schranke / Referenz (z. B. exakte Lösung, Steigung $h^3$, Stabilitätsgrenze, Schranke $Th/2$) | `gray` | `--` | `FARBE_SCHRANKE` | Task a, Task b, Task c |
+| Zweite Referenz im selben Bild (z. B. Steigung $h^1$, Stabilitätsgrenze neben $Th/2$) | `gray` | `:` | `FARBE_SCHRANKE` | Task a, Task b |
 | Lösung $y$ (Komponente $z_0$, bei Van der Pol $x$) | `tab:blue` | `o-` | `FARBE_Y` | Task a, Task b |
 | Erste Ableitung $y'$ (Komponente $z_1$) | `tab:orange` | `s-` | `FARBE_Y1` | Task a |
 | Zweite Ableitung $y''$ (Komponente $z_2$) | `tab:green` | `^-` | `FARBE_Y2` | Task a |
 | Runge-Kutta 3 (Simpson / Kutta) | `tab:red` | `D-` | `FARBE_RK3` | Task a |
-| Explizites Euler-Verfahren | `tab:purple` | `v-` | `FARBE_EULER` | Task a, Task b |
-| Verfahren von Heun | `tab:brown` | `<-` | `FARBE_HEUN` | Task b |
-| Klassisches Runge-Kutta-Verfahren (RK4) | `tab:pink` | `>-` | `FARBE_RK4` | Task b |
-| Implizites Euler-Verfahren | `tab:olive` | `p-` | `FARBE_EULER_IMPLIZIT` | Task b |
-| Crank-Nicolson | `tab:cyan` | `h-` | `FARBE_CRANK_NICOLSON` | Task b |
-| Gauß-Verfahren (2-stufiges Gauß-Legendre) | `navy` | `*-` | `FARBE_GAUSS` | Task b |
+| Explizites Euler-Verfahren | `tab:purple` | `v-` | `FARBE_EULER` | Task a, Task b, Task c |
+| Verfahren von Heun | `tab:brown` | `x-` | `FARBE_HEUN` | Task b, Task c |
+| Klassisches Runge-Kutta-Verfahren (RK4) | `tab:pink` | `*-` | `FARBE_RK4` | Task b, Task c |
+| Implizites Euler-Verfahren | `tab:olive` | `P--` | `FARBE_EULER_IMPLIZIT` | Task b, Task c |
+| Crank-Nicolson | `tab:cyan` | `<--` | `FARBE_CRANK_NICOLSON` | Task b, Task c |
+| Gauß-Legendre, 2-stufig | `navy` | `h--` | `FARBE_GAUSS` | Task b, Task c |
+| Gewählte Punkte $z=h\lambda$ im Stabilitätsgebiet | `gray` | `X` (nur Marker) | `FARBE_SCHRANKE` | Task b |
 | Betragsgrößter Eigenwert $\lvert\lambda_1\rvert$ der Jacobi-Matrix | `magenta` | `-` | `FARBE_LAMBDA1` | Task b |
 | Betragskleinster Eigenwert $\lvert\lambda_2\rvert$ der Jacobi-Matrix | `teal` | `--` | `FARBE_LAMBDA2` | Task b |
-| Steifheitsquotient $\lvert\lambda_1\rvert/\lvert\lambda_2\rvert$ | `goldenrod` | `-` | `FARBE_QUOTIENT` | Task b |
+| Steifheitsquotient $\lvert\lambda_1\rvert/\lvert\lambda_2\rvert$ | `darkgoldenrod` | `-` | `FARBE_QUOTIENT` | Task b |
+
+Explizite Verfahren haben eine durchgezogene Linie (`-`), implizite eine gestrichelte (`--`).
 
 ## Noch frei
 
-Farben: Die tab10-Palette ist vergeben. Task b hat sie um `navy`, `magenta`, `teal` und `goldenrod` erweitert. Weitere Farben bei Bedarf aus den benannten matplotlib-Farben, deutlich verschieden von allen oben, z. B. `darkgreen` oder `sienna`.
-Marker: `o`, `s`, `^`, `D`, `v`, `<`, `>`, `p`, `h`, `*`, `x` sind vergeben; frei sind noch `+`, `d`, `P`, `X`
+Farben: keine aus der tab10-Palette mehr. `navy` (Gauß), `magenta`, `teal` und `darkgoldenrod`
+sind Zusatzfarben, weitere nur in klar unterscheidbaren benannten Farben (z. B. `darkgreen`).
+Marker: `o`, `s`, `^`, `D`, `v`, `x`, `*`, `P`, `<`, `h`, `X` vergeben; frei z. B. `+`, `>`, `p`

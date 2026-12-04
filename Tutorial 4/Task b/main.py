@@ -40,15 +40,16 @@ FARBE_CRANK_NICOLSON = "tab:cyan"
 FARBE_GAUSS = "navy"
 FARBE_LAMBDA1 = "magenta"
 FARBE_LAMBDA2 = "teal"
-FARBE_QUOTIENT = "goldenrod"
+FARBE_QUOTIENT = "darkgoldenrod"
 # Farbe und Marker je Verfahren, damit Schleifen über alle sechs Verfahren laufen können.
+# Explizite Verfahren durchgezogen, implizite gestrichelt.
 STIL = {
     "Euler explizit": (FARBE_EULER, "v-"),
-    "Heun": (FARBE_HEUN, "<-"),
-    "RK4": (FARBE_RK4, ">-"),
-    "Euler implizit": (FARBE_EULER_IMPLIZIT, "p-"),
-    "Crank-Nicolson": (FARBE_CRANK_NICOLSON, "h-"),
-    "Gauß": (FARBE_GAUSS, "*-"),
+    "Heun": (FARBE_HEUN, "x-"),
+    "RK4": (FARBE_RK4, "*-"),
+    "Euler implizit": (FARBE_EULER_IMPLIZIT, "P--"),
+    "Crank-Nicolson": (FARBE_CRANK_NICOLSON, "<--"),
+    "Gauß": (FARBE_GAUSS, "h--"),
 }
 
 # Den expliziten Runge-Kutta-Schritt direkt aus Task a wiederverwenden.
@@ -298,8 +299,8 @@ def plotte_stabilitaetsgebiete(re, im, betrag_R, z_gewaehlt):
         # Gefüllt ist, wo |R(z)| <= 1 gilt; die Linie ist der Rand |R(z)| = 1.
         ax.contourf(re, im, betrag_R[name], levels=[0, 1], colors=[farbe], alpha=0.35)
         ax.contour(re, im, betrag_R[name], levels=[1], colors=[farbe])
-        ax.plot(z_gewaehlt, np.zeros(len(z_gewaehlt)), "x", color=FARBE_SCHRANKE,
-                markersize=9, markeredgewidth=2, clip_on=False,
+        ax.plot(z_gewaehlt, np.zeros(len(z_gewaehlt)), "X", color=FARBE_SCHRANKE,
+                markersize=9, clip_on=False,
                 label=r"gewählte $z = h\lambda$")
         ax.set_aspect("equal")
         ax.set_xlabel("Re z")
@@ -316,7 +317,7 @@ def plotte_instabilitaet(ts, fehler_euler, fehler_rk4, R_euler):
     # Bei t = 0 ist der Fehler genau null und passt nicht auf die log-Achse.
     plt.semilogy(ts[1:], fehler_euler[1:], "v-", color=FARBE_EULER,
                  label=f"Euler explizit, z = {z_text}: instabil")
-    plt.semilogy(ts[1:], fehler_rk4[1:], ">-", color=FARBE_RK4,
+    plt.semilogy(ts[1:], fehler_rk4[1:], "*-", color=FARBE_RK4,
                  label=f"RK4, z = {z_text}: stabil")
     j = np.arange(1, len(ts))
     plt.semilogy(ts[1:], fehler_euler[1] * R_euler ** (j - 1), "--", color=FARBE_SCHRANKE,
