@@ -4,13 +4,7 @@ Manche Vorgänge haben einen schnellen und einen langsamen Anteil, etwa ein Schw
 
 ## Die Idee
 
-Ein **Runge-Kutta-Verfahren** geht in Schritten der Länge $h$ durch die Zeit. In jedem Schritt wertet es die Steigung $f$ an Zwischenstellen aus, den **Stufen** $k_i$:
-
-$$
-k_i=f\Big(t_j+c_ih,\;y_j+h\sum_{n=1}^{s}a_{in}k_n\Big),\qquad y_{j+1}=y_j+h\sum_{i=1}^{s}b_ik_i.
-$$
-
-Dabei stehen $a_{in}$, $b_i$ und $c_i$ im **Butcher-Tableau** des Verfahrens, $s$ ist die Zahl der Stufen. Hängt jede Stufe nur von früheren ab, ist das Verfahren **explizit** (Euler, Heun, RK4). Sonst ist es **implizit** (implizites Euler, Crank-Nicolson, Gauß). Dann muss in jedem Schritt ein Gleichungssystem gelöst werden. Das übernimmt hier das Newton-Verfahren.
+Die sechs Verfahren kennen wir aus [Aufgaben 1–2](../Task%20a/concept.md): explizites Euler, Heun und RK4 sowie implizites Euler, Crank-Nicolson und Gauß. Dort ging es um **Genauigkeit**: Wie schnell wird der Fehler kleiner, wenn $h$ kleiner wird? Jetzt geht es um **Stabilität**: Schaukeln sich kleine Fehler von Schritt zu Schritt auf, oder sterben sie aus?
 
 Auf der **Testgleichung** $y'=\lambda y$ wird jeder Schritt zu einer Multiplikation:
 
@@ -18,19 +12,52 @@ $$
 y_{j+1}=R(z)\,y_j,\qquad z=h\lambda.
 $$
 
-Dabei ist $R$ die **Stabilitätsfunktion** des Verfahrens. Das **Stabilitätsgebiet** ist die Menge aller $z$ mit $|R(z)|\le1$. Dort werden alte Fehler nicht verstärkt.
+Dabei ist $h$ die Schrittweite und $\lambda$ die Zahl aus der Gleichung. $R$ heißt **Stabilitätsfunktion** des Verfahrens. Beim expliziten Euler-Verfahren ist $R(z)=1+z$. Die exakte Lösung $y(t)=e^{\lambda t}$ macht pro Schritt den Faktor $e^{z}$. Das Verfahren ersetzt ihn durch $R(z)$.
+
+**Was ist $z$?** $z$ ist keine Funktion, sondern eine einzelne Zahl. Gesucht ist weiterhin die Funktion $y(t)$. $z=h\lambda$ sagt, wie stark sich die Lösung innerhalb eines Schritts ändert. Für das Verfahren zählt nur dieses Produkt, nicht $h$ und $\lambda$ einzeln:
+
+| $\lambda$ | $h$ | $z=h\lambda$ | Euler-Faktor $1+z$ |
+|---|---|---|---|
+| $-4$ | $0{,}125$ | $-0{,}5$ | $0{,}5$ |
+| $-1000$ | $0{,}001$ | $-1$ | $0$ |
+| $-1$ | $1$ | $-1$ | $0$ |
+| $-1000$ | $0{,}003$ | $-3$ | $-2$ |
+
+Die zweite und dritte Zeile verhalten sich gleich, obwohl $\lambda$ und $h$ ganz verschieden sind. In der letzten Zeile wechselt die Näherung in jedem Schritt das Vorzeichen und verdoppelt sich.
+
+Jeder kleine Fehler, der einmal entstanden ist, wird in jedem weiteren Schritt mit $R(z)$ multipliziert. Ist $|R(z)|\le1$, heißt das Verfahren für dieses $z$ **stabil**, sonst **instabil**.
 
 > **Einfach erklärt:** Jeder Schritt multipliziert einen alten Fehler mit $R(z)$. Bei $|R|=0{,}5$ wird aus $0{,}01$ nach zwei Schritten $0{,}0025$, der Fehler stirbt aus. Bei $|R|=1{,}5$ wird aus $0{,}01$ nach zehn Schritten schon $0{,}58$ und nach vierzig Schritten über 100.000. Das Verfahren ist dann **instabil**. Ob das passiert, hängt nur vom Produkt $z=h\lambda$ ab.
 
-## Aufgabe 3 – Stabilitätsgebiete und Prothero-Robinson
+## Aufgabe 3, Teil 1 – Wo ist ein Verfahren stabil?
 
-Mit $y_0=1$ und $h=1$ liefert ein einziger Schritt direkt $y_1=R(\lambda)$. So messen wir $R$ auf einem Gitter über $[-5,3]\times[-4,4]\,\mathrm{i}$, ohne eine Formel zu kennen. Bei expliziten Verfahren ist $R$ ein Polynom, bei impliziten ein Bruch:
+Das **Stabilitätsgebiet** eines Verfahrens ist die Menge aller $z$ mit $|R(z)|\le1$. Wir messen es, ohne eine Formel für $R$ zu kennen. Mit $y_0=1$ und $h=1$ liefert ein einziger Schritt direkt $y_1=R(\lambda)$. Das Programm macht diesen Schritt für jedes $z$ auf einem Gitter über $[-5,3]\times[-4,4]\,\mathrm{i}$.
+
+**Warum eine Fläche?** $\lambda$ darf komplex sein, und dann ist es auch $z$. Das passiert bei Schwingungen: $e^{\lambda t}$ mit $\lambda=-1+3\mathrm{i}$ ist eine abklingende Schwingung. Der Realteil steuert das Abklingen, der Imaginärteil die Frequenz. Deshalb zeigt das Bild $\mathrm{Re}\,z$ nach rechts und $\mathrm{Im}\,z$ nach oben. Ist $\lambda$ reell und negativ wie in Teil 2, zählt nur die negative reelle Achse.
+
+So liest man das Bild:
+
+| Bereich | Bedeutung | Ein alter Fehler wird pro Schritt … |
+|---|---|---|
+| farbig | $\lvert R(z)\rvert<1$ | kleiner |
+| Randlinie | $\lvert R(z)\rvert=1$ | gleich groß gehalten |
+| weiß | $\lvert R(z)\rvert>1$ | größer |
+
+> **Einfach erklärt:** Das Stabilitätsgebiet ist wie eine Landkarte mit sicheren und gefährlichen Zonen. Wir rechnen $z=h\lambda$ aus und suchen diesen Ort auf der Karte. Liegt er im farbigen Bereich, bleibt die Rechnung ruhig. Liegt er im weißen Bereich, wächst jeder Fehler mit jedem Schritt. Bei Euler endet die sichere Zone auf der reellen Achse bei $z=-2$. Für $\lambda=-1000$ muss also $h\le2/1000=0{,}002$ sein.
+
+Die Formen folgen direkt aus $R$. Bei expliziten Verfahren ist $R$ ein Polynom, bei impliziten ein Bruch:
 
 $$
 R_\mathrm{Euler}(z)=1+z,\qquad R_\mathrm{impl.\,Euler}(z)=\frac{1}{1-z},\qquad R_\mathrm{CN}(z)=\frac{1+z/2}{1-z/2}.
 $$
 
-Dabei gehört die erste Formel zum expliziten Euler-Verfahren, die zweite zum impliziten und die dritte zu Crank-Nicolson. Ein Polynom wächst für große $|z|$ über alle Grenzen. Deshalb ist das Gebiet eines expliziten Verfahrens beschränkt. Ein Bruch wie $1/(1-z)$ bleibt dagegen in der ganzen linken Halbebene höchstens $1$. Solche Verfahren heißen **A-stabil**.
+Dabei gehört die erste Formel zum expliziten Euler-Verfahren, die zweite zum impliziten und die dritte zu Crank-Nicolson.
+
+- **Euler explizit:** $|1+z|\le1$ heißt: $z$ liegt höchstens $1$ von $-1$ entfernt. Das ist die Kreisscheibe um $-1$ mit Radius $1$.
+- **Euler implizit:** $|1/(1-z)|\le1$ heißt $|1-z|\ge1$. $z$ liegt also mindestens $1$ von $+1$ entfernt. Stabil ist alles außer der Kreisscheibe um $+1$.
+- **Crank-Nicolson und Gauß:** Stabil ist genau die linke Halbebene. Der Rand ist die imaginäre Achse.
+
+Ein Polynom wächst für große $|z|$ über alle Grenzen. Deshalb ist das Gebiet eines expliziten Verfahrens eine beschränkte Insel. Ein Bruch wie $1/(1-z)$ bleibt dagegen in der ganzen linken Halbebene höchstens $1$. Solche Verfahren heißen **A-stabil**.
 
 | Verfahren | Rand auf der negativen reellen Achse | größtes $\lvert R(z)\rvert$ bei $\mathrm{Re}\,z<0$ im Fenster |
 |---|---|---|
@@ -40,6 +67,23 @@ Dabei gehört die erste Formel zum expliziten Euler-Verfahren, die zweite zum im
 | Euler implizit | jenseits von $-5$ | rund $0{,}94$ |
 | Crank-Nicolson | jenseits von $-5$ | rund $0{,}99$ |
 | Gauß | jenseits von $-5$ | rund $0{,}96$ |
+
+Der weiße Bereich rechts von null ist kein Problem. Dort ist $\mathrm{Re}\,\lambda>0$, und auch die exakte Lösung wächst. Wichtig ist die linke Hälfte: Dort klingt die echte Lösung ab, und das Verfahren soll das auch tun.
+
+Für die Versuche in Teil 2 wählen wir zwei Punkte auf der negativen reellen Achse. Ein Schritt mit dem Programm liefert:
+
+| Verfahren | $\lvert R(-2{,}5)\rvert$ | $\lvert R(-5)\rvert$ |
+|---|---|---|
+| Euler explizit | $1{,}5$ | $4$ |
+| Heun | rund $1{,}6$ | $8{,}5$ |
+| RK4 | rund $0{,}65$ | rund $13{,}7$ |
+| Euler implizit | rund $0{,}29$ | rund $0{,}17$ |
+| Crank-Nicolson | rund $0{,}11$ | rund $0{,}43$ |
+| Gauß | rund $0{,}10$ | rund $0{,}10$ |
+
+Bei $z=-2{,}5$ sind Euler und Heun instabil, RK4 ist noch stabil. Bei $z=-5$ sind alle expliziten Verfahren instabil und alle impliziten stabil.
+
+## Aufgabe 3, Teil 2 – Drei Versuche an der Prothero-Robinson-Gleichung
 
 Die **Prothero-Robinson-Gleichung** hat für $y_0=1$ immer dieselbe Lösung:
 
@@ -107,7 +151,7 @@ Im Sprung zeigt sich noch eine zweite Grenze des impliziten Verfahrens. In jedem
 
 ![Gemessene Stabilitätsgebiete der sechs Verfahren mit den gewählten Punkten z = -2,5 und z = -5](aufgabe3_stabilitaetsgebiete.png)
 
-Die expliziten Gebiete oben sind kleine Inseln links von null. Die impliziten Gebiete unten füllen die ganze linke Hälfte. Die grauen Kreuze sind $z=-2{,}5$ und $z=-5$: Nur RK4 enthält den ersten Punkt, nur die impliziten Verfahren enthalten beide.
+Farbig ist $|R(z)|<1$, die Linie ist der Rand $|R(z)|=1$, weiß ist instabil. Die expliziten Gebiete oben sind kleine Inseln links von null: der Euler-Kreis um $-1$, das Oval von Heun bis $-2$ und RK4 bis rund $-2{,}79$. Unten ist bei implizitem Euler nur der Kreis um $+1$ weiß, bei Crank-Nicolson und Gauß die rechte Halbebene. Die grauen Kreuze sind $z=-2{,}5$ und $z=-5$. Von den expliziten Verfahren enthält nur RK4 den Punkt $z=-2{,}5$. Den Punkt $z=-5$ enthalten nur die impliziten Verfahren.
 
 ![Fehler über der Zeit: Euler wächst gerade nach oben, RK4 bleibt klein](aufgabe3_instabilitaet.png)
 
