@@ -7,8 +7,6 @@ import numpy as np
 
 ORDNER = Path(__file__).resolve().parent
 VERFAHREN = ["Euler explizit", "Heun", "RK4", "Euler implizit", "Crank-Nicolson", "Gauß"]
-NEWTON_TOL = 1e-10  # Relative Abbruchschranke für die Newton-Korrektur der Stufen.
-NEWTON_MAX = 20  # Höchstens so viele Newton-Schritte pro Zeitschritt.
 
 # Aufgabe 3: Prothero-Robinson-Gleichung auf [0, T_PR] mit y0 = 1, also y(t) = cos(t).
 T_PR = 10.0
@@ -52,68 +50,12 @@ STIL = {
     "Gauß": (FARBE_GAUSS, "h--"),
 }
 
-# Den expliziten Runge-Kutta-Schritt direkt aus Task a wiederverwenden.
+# Tableaus, Testgleichung und Löser direkt aus Task a wiederverwenden.
 # Der Dateipfad umgeht die Leerzeichen im Ordnernamen; main() wird nicht gestartet.
 spec = importlib.util.spec_from_file_location(
     "task_a", ORDNER.parent / "Task a" / "main.py")
 task_a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(task_a)
-
-
-def tableau(name):
-    """Gib das Butcher-Tableau (A, b, c) des Verfahrens zurück."""
-    if name == "Euler explizit":
-        A = [[0.0]]
-        b = [1.0]
-        c = [0.0]
-    elif name == "Heun":
-        A = [[0.0, 0.0],
-             [1.0, 0.0]]
-        b = [0.5, 0.5]
-        c = [0.0, 1.0]
-    elif name == "RK4":
-        A = [[0.0, 0.0, 0.0, 0.0],
-             [0.5, 0.0, 0.0, 0.0],
-             [0.0, 0.5, 0.0, 0.0],
-             [0.0, 0.0, 1.0, 0.0]]
-        b = [1 / 6, 1 / 3, 1 / 3, 1 / 6]
-        c = [0.0, 0.5, 0.5, 1.0]
-    elif name == "Euler implizit":
-        A = [[1.0]]
-        b = [1.0]
-        c = [1.0]
-    elif name == "Crank-Nicolson":
-        # Trapezregel: Die erste Stufe ist f(t, y), die zweite steckt implizit im Ende.
-        A = [[0.0, 0.0],
-             [0.5, 0.5]]
-        b = [0.5, 0.5]
-        c = [0.0, 1.0]
-    elif name == "Gauß":
-        # Die Knoten c sind die beiden Gauß-Legendre-Punkte auf [0, 1].
-        w = np.sqrt(3) / 6
-        A = [[0.25, 0.25 - w],
-             [0.25 + w, 0.25]]
-        b = [0.5, 0.5]
-        c = [0.5 - w, 0.5 + w]
-    else:
-        raise ValueError(f"Unbekanntes Verfahren: {name}")
-    return np.array(A), np.array(b), np.array(c)
-
-
-def ist_explizit(A):
-    """Prüfe, ob auf und über der Diagonalen von A nur Nullen stehen."""
-    return np.all(np.triu(A) == 0)
-
-
-def testgleichung(lam):
-    """Gib rechte Seite f und Jacobi-Matrix J der Testgleichung y' = lambda y zurück."""
-    def f(t, y):
-        return lam * y
-
-    def J(t, y):
-        return np.array([[lam]])
-
-    return f, J
 
 
 def prothero_robinson(lam):
@@ -141,59 +83,11 @@ def van_der_pol(mu):
     return f, J
 
 
-def rk_schritt_implizit(f, J, A, b, c, t, y, h):
-    """Mache einen impliziten Runge-Kutta-Schritt, die Stufen löst das Newton-Verfahren."""
-    s = len(b)
-    n = len(y)
-    # Startwert wie auf dem Aufgabenblatt: jede Stufe k_i = f(t, y).
-    k = np.array([f(t, y) for i in range(s)])
-    for newton_schritt in range(NEWTON_MAX):
-        G = np.zeros((s, n), dtype=k.dtype)
-        DG = np.eye(s * n, dtype=k.dtype)
-        for i in range(s):
-            y_stufe = y + h * (A[i] @ k)
-            # G_i(k) = k_i - f(t + c_i h, y + h * Summe a_im k_m) soll null werden.
-            G[i] = k[i] - f(t + c[i] * h, y_stufe)
-            J_stufe = J(t + c[i] * h, y_stufe)
-            for m in range(s):
-                # Block (i, m) der Ableitung: dG_i/dk_m = delta_im I - h a_im J_f(Stufe i).
-                DG[i * n:(i + 1) * n, m * n:(m + 1) * n] -= h * A[i, m] * J_stufe
-        try:
-            korrektur = np.linalg.solve(DG, -G.reshape(s * n))
-        except np.linalg.LinAlgError:
-            print(f"Newton-Matrix singulär bei t = {t:.4f}, der Schritt ist ungültig.")
-            return np.full(n, np.nan)
-        k = k + korrektur.reshape(s, n)
-        if np.max(np.abs(korrektur)) <= NEWTON_TOL * (1 + np.max(np.abs(k))):
-            return y + h * (b @ k)
-    # Ohne Konvergenz ist der Schritt ungültig; nan macht das im Fehler sichtbar.
-    return np.full(n, np.nan)
-
-
-def rk_schritt(f, J, A, b, c, t, y, h):
-    """Mache einen Runge-Kutta-Schritt, explizit direkt oder implizit mit Newton."""
-    if ist_explizit(A):
-        # Der explizite Schritt kommt unverändert aus Task a und braucht kein J.
-        return task_a.rk_schritt(f, t, y, h, A, b, c)
-    return rk_schritt_implizit(f, J, A, b, c, t, y, h)
-
-
-def loese(f, J, A, b, c, y0, T, N):
-    """Löse y' = f(t, y), y(0) = y0 auf [0, T] mit N gleich großen Schritten."""
-    h = T / N
-    ts = np.linspace(0.0, T, N + 1)
-    Y = np.zeros((N + 1, len(y0)), dtype=y0.dtype)
-    Y[0] = y0
-    for j in range(N):
-        Y[j + 1] = rk_schritt(f, J, A, b, c, ts[j], Y[j], h)
-    return ts, Y
-
-
 def stabilitaetsfunktion(A, b, c, z):
     """Miss R(z) als einen Schritt für y' = z y, y(0) = 1 mit h = 1."""
-    f, J = testgleichung(z)
-    y1 = rk_schritt(f, J, A, b, c, 0.0, np.array([1.0 + 0.0j]), 1.0)
-    return y1[0]
+    f, J = task_a.testgleichung(z)
+    ts, Y = task_a.loese(f, J, A, b, c, np.array([1.0 + 0.0j]), 1.0, 1)
+    return Y[1, 0]
 
 
 def eigenwerte(J, ts, Y):
@@ -212,7 +106,7 @@ def a3_stabilitaetsgebiete():
     im = np.linspace(-4.0, 4.0, 120)
     betrag_R = {}
     for name in VERFAHREN:
-        A, b, c = tableau(name)
+        A, b, c = task_a.tableau(name)
         werte = np.zeros((len(im), len(re)))
         for zeile in range(len(im)):
             for spalte in range(len(re)):
@@ -234,10 +128,10 @@ def a3_reelle_grenze(A, b, c):
 
 def a3_versuch(name, lam, h):
     """Löse Prothero-Robinson mit y0 = 1 und gib Zeiten, Fehler, z und |R(z)| zurück."""
-    A, b, c = tableau(name)
+    A, b, c = task_a.tableau(name)
     f, J = prothero_robinson(lam)
     N = round(T_PR / h)
-    ts, Y = loese(f, J, A, b, c, np.array([1.0]), T_PR, N)
+    ts, Y = task_a.loese(f, J, A, b, c, np.array([1.0]), T_PR, N)
     # Mit y0 = 1 ist die exakte Lösung cos(t), für jedes lambda.
     fehler = np.abs(Y[:, 0] - np.cos(ts))
     z = h * lam
@@ -267,7 +161,7 @@ def a4_kleinstes_n(f, J, A, b, c, y0, T, x_ref, k_min, k_max):
     fehler_vorher = None
     for k in range(k_min, k_max + 1):
         N = 2**k
-        ts, Y = loese(f, J, A, b, c, y0, T, N)
+        ts, Y = task_a.loese(f, J, A, b, c, y0, T, N)
         # Jeder Gitterpunkt t_i liegt genau auf dem Referenzgitter.
         fehler = np.max(np.abs(Y[:, 0] - x_ref[::N_ref // N]))
         if fehler < TOLERANZ:
@@ -387,7 +281,7 @@ def main():
     print("Aufgabe 3: Gemessene Stabilitätsgebiete")
     print(f"{'Verfahren':<16} {'reeller Rand':>13} {'max |R| bei Re z < 0':>22}")
     for name in VERFAHREN:
-        A, b, c = tableau(name)
+        A, b, c = task_a.tableau(name)
         grenze = a3_reelle_grenze(A, b, c)
         max_links = np.max(betrag_R[name][:, re < 0])
         if np.isnan(grenze):
@@ -446,8 +340,8 @@ def main():
     plotte_genauigkeit(np.abs(LAMBDA_GENAU), max_fehler_genau)
 
     # 4) Referenzlösungen mit dem Gauß-Verfahren über etwas mehr als eine Periode.
-    A_gauss, b_gauss, c_gauss = tableau("Gauß")
-    A_rk4, b_rk4, c_rk4 = tableau("RK4")
+    A_gauss, b_gauss, c_gauss = task_a.tableau("Gauß")
+    A_rk4, b_rk4, c_rk4 = task_a.tableau("RK4")
     print()
     print(f"Aufgabe 4: Van der Pol, Gauß-Referenz mit h = {H_REFERENZ}")
     print(f"{'mu':>5} {'T':>5} {'max |l1|':>10} {'min |l2|':>10} {'Median Quot.':>13} "
@@ -455,7 +349,7 @@ def main():
     for mu, T in zip(MU_WERTE, T_PERIODE):
         f, J = van_der_pol(mu)
         N = round(T / H_REFERENZ)
-        ts, Y = loese(f, J, A_gauss, b_gauss, c_gauss, np.array([2.0, 0.0]), T, N)
+        ts, Y = task_a.loese(f, J, A_gauss, b_gauss, c_gauss, np.array([2.0, 0.0]), T, N)
         Lambda = eigenwerte(J, ts, Y)
         quotient = np.abs(Lambda[:, 0]) / np.abs(Lambda[:, 1])
         j_max = np.argmax(quotient)
@@ -472,7 +366,7 @@ def main():
         # Referenzgitter T / 2^m mit h <= H_REFERENZ.
         # So liegt jedes gröbere Gitter T / 2^k genau auf dem Referenzgitter.
         m = int(np.ceil(np.log2(T / H_REFERENZ)))
-        ts_ref, Y_ref = loese(f, J, A_gauss, b_gauss, c_gauss, y0, T, 2**m)
+        ts_ref, Y_ref = task_a.loese(f, J, A_gauss, b_gauss, c_gauss, y0, T, 2**m)
         Lambda = eigenwerte(J, ts_ref, Y_ref)
         quotient = np.abs(Lambda[:, 0]) / np.abs(Lambda[:, 1])
         j_max = np.argmax(quotient)

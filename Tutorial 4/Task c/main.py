@@ -35,10 +35,10 @@ STIL = {
     "RK4": (FARBE_RK4, "*-"),
     "Euler implizit": (FARBE_EULER_IMPLIZIT, "P--"),
     "Crank-Nicolson": (FARBE_CRANK_NICOLSON, "<--"),
-    "Gauß (2-stufig)": (FARBE_GAUSS, "h--"),
+    "Gauß": (FARBE_GAUSS, "h--"),
 }
 
-# Den expliziten Runge-Kutta-Schritt direkt aus Task a wiederverwenden.
+# Tableaus und den expliziten Runge-Kutta-Schritt direkt aus Task a wiederverwenden.
 # Der Dateipfad umgeht die Leerzeichen im Ordnernamen; main() wird nicht gestartet.
 spec = importlib.util.spec_from_file_location(
     "task_a_runge_kutta", ORDNER.parent / "Task a" / "main.py")
@@ -47,41 +47,11 @@ spec.loader.exec_module(task_a)
 
 
 def tableau(name):
-    """Gib das Butcher-Tableau (A, b, c) des genannten Verfahrens zurück."""
-    if name == "Euler explizit":
-        A = [[0.0]]
-        b = [1.0]
-        c = [0.0]
-    elif name == "Heun":
-        A = [[0.0, 0.0],
-             [1.0, 0.0]]
-        b = [0.5, 0.5]
-        c = [0.0, 1.0]
-    elif name == "RK4":
-        A = [[0.0, 0.0, 0.0, 0.0],
-             [0.5, 0.0, 0.0, 0.0],
-             [0.0, 0.5, 0.0, 0.0],
-             [0.0, 0.0, 1.0, 0.0]]
-        b = [1 / 6, 2 / 6, 2 / 6, 1 / 6]
-        c = [0.0, 0.5, 0.5, 1.0]
-    elif name == "Euler implizit":
-        A = [[1.0]]
-        b = [1.0]
-        c = [1.0]
-    elif name == "Crank-Nicolson":
-        A = [[0.0, 0.0],
-             [0.5, 0.5]]
-        b = [0.5, 0.5]
-        c = [0.0, 1.0]
-    elif name == "Gauß (2-stufig)":
-        w = math.sqrt(3) / 6
-        A = [[0.25, 0.25 - w],
-             [0.25 + w, 0.25]]
-        b = [0.5, 0.5]
-        c = [0.5 - w, 0.5 + w]
-    else:
-        raise ValueError(f"Unbekanntes Verfahren: {name}")
-    return A, b, c
+    """Hole das Butcher-Tableau aus Task a als Listen einfacher Python-Zahlen."""
+    # Einzelne Python-Zahlen rechnen schneller als NumPy-Einträge.
+    # Das zählt hier, weil der Benchmark die Laufzeit misst.
+    A, b, c = task_a.tableau(name)
+    return A.tolist(), b.tolist(), c.tolist()
 
 
 def f_pr(t, y):
@@ -99,17 +69,11 @@ def y_exakt(t):
     return np.cos(t) + (Y0 - 1) * np.exp(LAMBDA * t)
 
 
-def ist_explizit(A):
-    """Prüfe, ob auf und über der Diagonalen von A nur Nullen stehen."""
-    for i in range(len(A)):
-        for n in range(i, len(A)):
-            if A[i][n] != 0:
-                return False
-    return True
-
-
 def impliziter_schritt(f, J, t, y, h, A, b, c):
     """Mache einen Runge-Kutta-Schritt, die Stufen löst das Newton-Verfahren."""
+    # Eigene Fassung für eine einzelne Zahl y statt eines Vektors wie in Task a:
+    # ohne Matrix-Blöcke und Arrays.
+    # So misst der Benchmark das Verfahren und nicht den Verwaltungsaufwand.
     s = len(b)
     # Startwert für alle Stufen: k_i = f(t_j, y_j).
     k = np.full(s, f(t, y))
@@ -138,7 +102,7 @@ def impliziter_schritt(f, J, t, y, h, A, b, c):
 def loese(f, J, y0, T, N, A, b, c):
     """Löse y' = f(t, y), y(0) = y0 mit N gleich großen Schritten."""
     h = T / N
-    explizit = ist_explizit(A)
+    explizit = task_a.ist_explizit(A)
     t_werte = [0.0]
     y_werte = [y0]
     for j in range(N):
@@ -275,7 +239,7 @@ def main():
     print(f"{'Verfahren':<16} {'r':>7} {'N_stabil':>9}")
     for name in STIL:
         A, b, c = tableau(name)
-        if ist_explizit(A):
+        if task_a.ist_explizit(A):
             r = stabilitaetsgrenze(A, b, c)
             n_stabil = math.ceil(T_ENDE * abs(LAMBDA) / r)
             print(f"{name:<16} {r:7.3f} {n_stabil:9d}")

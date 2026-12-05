@@ -131,8 +131,9 @@ def rk_schritt_implizit(f, J, t, y, h, A, b, c):
     # Startwert wie auf dem Aufgabenblatt: jede Stufe k_i = f(t, y).
     k = np.array([f(t, y) for i in range(s)])
     for newton_schritt in range(NEWTON_MAX):
-        G = np.zeros((s, n))
-        DG = np.eye(s * n)
+        # Gleicher Zahlentyp wie k: Task b misst R(z) mit komplexem z.
+        G = np.zeros((s, n), dtype=k.dtype)
+        DG = np.eye(s * n, dtype=k.dtype)
         for i in range(s):
             y_stufe = y + h * (A[i] @ k)
             # G_i(k) = k_i - f(t + c_i h, y + h * Summe a_in k_n) soll null werden.
@@ -150,7 +151,9 @@ def rk_schritt_implizit(f, J, t, y, h, A, b, c):
         if np.max(np.abs(korrektur)) <= NEWTON_TOL * (1 + np.max(np.abs(k))):
             return y + h * (b @ k)
     # Ohne Konvergenz ist der Schritt ungültig; nan macht das im Fehler sichtbar.
-    print(f"Newton-Verfahren konvergiert nicht bei t = {t:.4f}.")
+    # Gemeldet wird nur der erste ungültige Schritt, nicht jeder danach mit nan.
+    if np.all(np.isfinite(y)):
+        print(f"Newton-Verfahren konvergiert nicht bei t = {t:.4f}.")
     return np.full(n, np.nan)
 
 
@@ -158,7 +161,7 @@ def loese(f, J, A, b, c, y0, T, N):
     """Löse y' = f(t, y), y(0) = y0 auf [0, T] mit N gleich großen Schritten."""
     h = T / N
     ts = np.linspace(0.0, T, N + 1)
-    Y = np.zeros((N + 1, len(y0)))
+    Y = np.zeros((N + 1, len(y0)), dtype=y0.dtype)
     Y[0] = y0
     for j in range(N):
         if ist_explizit(A):
