@@ -1,95 +1,78 @@
-# Aufgaben A-1 bis A-3 – Vom Anfangswertproblem zum Runge-Kutta-Verfahren
+# Aufgaben 1–2 – Wie schnell wird ein Runge-Kutta-Verfahren genau?
 
-Viele Vorgänge in der Technik beschreibt eine **Differentialgleichung**: eine Gleichung, die sagt, wie schnell sich eine Größe ändert. Ein Schwingkreis, ein Motor oder ein Ladevorgang gehören dazu. Löser im Computer verstehen aber nur eine Form: $z'=F(t,z)$ mit einem Startwert. Diese drei Aufgaben zeigen, wie man ein Problem in diese Form bringt (A-1, A-2) und wie man ein gutes Lösungsverfahren baut (A-3).
+Ein Schwingkreis oder ein Ladevorgang wird durch eine **Differentialgleichung** beschrieben: eine Regel, wie schnell sich eine Größe ändert. Ein **Runge-Kutta-Verfahren** löst sie in kleinen Zeitschritten der Länge $h$. Wir testen sechs solche Verfahren an einer Gleichung mit bekannter Lösung. Dabei messen wir, wie schnell ihr Fehler schrumpft, wenn $h$ kleiner wird.
 
 ## Die Idee
 
-Ein **Anfangswertproblem** besteht aus einer Änderungsregel $y'=f(t,y)$ und einem Startwert $y(0)$. Ein **Einschrittverfahren** läuft damit in kleinen Schritten der Länge $h$ durch die Zeit. Ein **Runge-Kutta-Verfahren** schaut dabei innerhalb eines Schritts an mehreren Stellen nach der Steigung und mittelt sie geschickt.
-
-> **Einfach erklärt:** Du fährst Auto und kennst nur deinen Startort und den Tacho. Das **Euler-Verfahren** schaut einmal auf den Tacho und fährt dann blind eine Minute geradeaus. Ein Runge-Kutta-Verfahren schaut am Anfang, in der Mitte und am Ende der Minute auf den Tacho. Daraus bildet es eine gute mittlere Geschwindigkeit. So landet es viel genauer am richtigen Ort.
-
-## A-1 – Aus dritter Ordnung werden drei Gleichungen erster Ordnung
-
-Die Gleichung $y'''-3y''+2y'-y=\sin(t)$ enthält die dritte Ableitung. Der Trick: Wir geben jeder Ableitung einen eigenen Namen.
+Jedes Verfahren steckt in seinem **Butcher-Tableau** $(A,b,c)$. Das ist eine kleine Tabelle mit allen Zahlen, die ein Schritt braucht. Ein Schritt wertet die Steigung $f$ an Zwischenstellen aus, den **Stufen** $k_i$, und mittelt sie:
 
 $$
-z_0=y,\qquad z_1=y',\qquad z_2=y''.
+k_i=f\Big(t_j+c_ih,\;y_j+h\sum_{n=1}^{s}a_{in}k_n\Big),\qquad y_{j+1}=y_j+h\sum_{i=1}^{s}b_ik_i.
 $$
 
-Jede neue Größe ist die Ableitung der vorigen. Nur die letzte liefert die Gleichung selbst:
+Dabei ist $s$ die Zahl der Stufen und $y_j$ die Näherung zur Zeit $t_j=jh$. Die **Konsistenzordnung** $p$ sagt, wie schnell der Fehler mit $h$ schrumpft: ungefähr wie $C\,h^p$.
 
-$$
-\begin{pmatrix}z_0\\ z_1\\ z_2\end{pmatrix}'=
-\begin{pmatrix}z_1\\ z_2\\ \sin(t)+z_0-2z_1+3z_2\end{pmatrix},
-\qquad
-\begin{pmatrix}z_0(0)\\ z_1(0)\\ z_2(0)\end{pmatrix}=
-\begin{pmatrix}2\\ 0\\ 1\end{pmatrix}.
-$$
+> **Einfach erklärt:** Halbieren wir $h$, wird der Fehler um den Faktor $2^p$ kleiner. Beim Euler-Verfahren ($p=1$) halbiert er sich nur. Bei RK4 ($p=4$) wird er 16-mal kleiner. In unserem Lauf hat RK4 bei $h\approx0{,}0039$ einen Fehler von rund $3{,}7\cdot10^{-11}$. Bei halbem $h$ sind es rund $2{,}3\cdot10^{-12}$, also wirklich etwa ein Sechzehntel.
 
-Dabei ist die dritte Zeile die nach $y'''$ umgestellte Ausgangsgleichung. Die Startwerte sind $y(0)=2$, $y'(0)=0$ und $y''(0)=1$.
+Getestet wird an der **Testgleichung** $y'=\lambda y$ mit $y(0)=1$, $\lambda=-4$ und $T=1$. Ihre exakte Lösung ist $y(t)=e^{-4t}$. So kennen wir den Fehler $|y_N-y(1)|$ genau.
 
-## A-2 – Aus der Integralgleichung wird ein Anfangswertproblem
+## Aufgabe 1 – Explizite Verfahren
 
-Gegeben ist $y(t)=2+\int_0^t s^2\sin(y(s))\,\mathrm{d}s$. Zwei Schritte reichen:
+Ein Verfahren ist **explizit**, wenn jede Stufe nur die Stufen davor braucht. Dann ist $a_{in}=0$ für $n\ge i$, und alle Einträge von $A$ stehen unter der Diagonalen. Ein einziger Schritt reicht so für alle Tableaus. Wir vergleichen drei Verfahren:
 
-1. **Ableiten:** Nach dem Hauptsatz der Analysis ist die Ableitung des Integrals der Integrand an der Stelle $t$.
-2. **Startwert:** Bei $t=0$ ist das Integral leer, also null.
-
-$$
-y'(t)=t^2\sin(y(t)),\qquad y(0)=2.
-$$
-
-Diese Gleichung lässt sich sogar exakt lösen, durch **Trennung der Variablen** (alle $y$ auf eine Seite, alle $t$ auf die andere):
-
-$$
-y(t)=2\arctan\!\left(\tan(1)\,e^{t^3/3}\right).
-$$
-
-Dabei ist $\tan(1)$ so gewählt, dass $y(0)=2$ gilt. Für große $t$ läuft $y$ gegen $\pi$, denn dort ist $\sin(y)=0$ und nichts ändert sich mehr.
-
-## A-3 – Ein Runge-Kutta-Verfahren aus der Simpson-Regel
-
-Ein Schritt muss $\int f\,\mathrm{d}t$ über das Intervall annähern. Dafür nimmt man eine **Quadraturformel**, also eine gewichtete Summe von Funktionswerten. Die **Simpson-Regel** liefert direkt die Knoten $c$ und Gewichte $b$:
-
-$$
-c=\left(0,\tfrac12,1\right),\qquad b=\left(\tfrac16,\tfrac46,\tfrac16\right).
-$$
-
-**Explizit** heißt: Jede Stufe nutzt nur Stufen davor. Die Matrix $A$ hat also nur unter der Diagonalen Einträge $a_{21}$, $a_{31}$, $a_{32}$. Für **Konsistenzordnung 3** (der Fehler pro Schritt schrumpft wie $h^4$) müssen gelten:
-
-$$
-\sum_i b_i=1,\quad \sum_i b_ic_i=\tfrac12,\quad \sum_i b_ic_i^2=\tfrac13,\quad \sum_{i,j} b_ia_{ij}c_j=\tfrac16,\quad c_i=\sum_j a_{ij}.
-$$
-
-Die ersten drei erfüllt Simpson schon. Die letzte Summe hat nur einen Summanden ungleich null, nämlich $b_3a_{32}c_2$.
-
-> **Einfach erklärt:** $\tfrac16\cdot a_{32}\cdot\tfrac12=\tfrac16$ ergibt $a_{32}=2$. Die Zeilensumme in Zeile 3 muss $c_3=1$ sein, also $a_{31}=1-2=-1$. Zeile 2 muss $c_2=\tfrac12$ ergeben, also $a_{21}=\tfrac12$. Bei jedem Schritt gab es genau eine Möglichkeit. Deshalb ist das Verfahren eindeutig.
-
-| $c$ | $A$ | | |
+| Verfahren | Stufen $s$ | Ordnung $p$ | Ein Schritt auf $y'=\lambda y$ mit $z=h\lambda$ |
 |---|---|---|---|
-| $0$ | | | |
-| $\tfrac12$ | $\tfrac12$ | | |
-| $1$ | $-1$ | $2$ | |
-| | $\tfrac16$ | $\tfrac46$ | $\tfrac16$ |
+| Explizites Euler | 1 | 1 | $y_{j+1}=(1+z)\,y_j$ |
+| Heun | 2 | 2 | $y_{j+1}=\big(1+z+\tfrac{z^2}{2}\big)\,y_j$ |
+| RK4 | 4 | 4 | $y_{j+1}=\big(1+z+\tfrac{z^2}{2}+\tfrac{z^3}{6}+\tfrac{z^4}{24}\big)\,y_j$ |
 
-Das Programm rechnet diese Bedingungen mit exakten Brüchen nach. Alle vier stimmen.
+Die exakte Lösung macht pro Schritt $y(t_{j+1})=e^{z}\,y(t_j)$. Jedes Verfahren trifft die ersten $p+1$ Glieder der Reihe $e^z=1+z+\tfrac{z^2}{2}+\ldots$ genau.
+
+Die **gemessene Ordnung** $q$ ist die Steigung im doppelt-logarithmischen Plot:
+
+$$
+q=\frac{\log\big(e(2h)/e(h)\big)}{\log 2}.
+$$
+
+Dabei ist $e(h)$ der Fehler bei $t=1$ mit Schrittweite $h$.
+
+## Aufgabe 2 – Implizite Verfahren
+
+Bei einem **impliziten** Verfahren steht $k_i$ auch auf der rechten Seite der eigenen Gleichung. Die Stufen sind dann die Lösung eines Gleichungssystems $G(k)=0$. Das löst in jedem Schritt das **Newton-Verfahren** (Skriptum, Algorithmus 8.1). Gestartet wird mit $k_i=f(t_j,y_j)$.
+
+| Verfahren | Stufen $s$ | Ordnung $p$ | Ein Schritt auf $y'=\lambda y$ |
+|---|---|---|---|
+| Implizites Euler | 1 | 1 | $y_{j+1}=\dfrac{1}{1-z}\,y_j$ |
+| Crank-Nicolson | 2 | 2 | $y_{j+1}=\dfrac{1+z/2}{1-z/2}\,y_j$ |
+| Gauß (2-stufig) | 2 | 4 | $y_{j+1}=\dfrac{1+z/2+z^2/12}{1-z/2+z^2/12}\,y_j$ |
+
+Das Gauß-Verfahren erreicht mit nur zwei Stufen Ordnung 4. Seine Knoten $c_{1,2}=\tfrac12\mp\tfrac{\sqrt3}{6}$ sind die Gauß-Legendre-Punkte.
 
 ## Diagramme lesen
 
-![Die drei Komponenten y, y' und y'' wachsen auf [0, 2] stark an](a1_system.png)
+![Fehler und gemessene Ordnung der drei expliziten Verfahren über h](aufgabe1_konvergenz.png)
 
-Das neue Verfahren löst das System aus A-1 mit $h=0{,}1$. Bei $t=2$ ist $y$ rund $44{,}7$, $y''$ schon rund $265$. Die Lösung wächst sehr schnell. Mit halber Schrittweite ändert sich das Ergebnis bei $t=2$ nur um rund $0{,}47$, also unter einem Prozent.
+Links ist der Fehler über $h$ aufgetragen, beide Achsen logarithmisch. Dann wird $C\,h^p$ zu einer Geraden mit Steigung $p$. Bei $h=2^{-10}\approx0{,}001$ hat Euler rund $1{,}4\cdot10^{-4}$, Heun rund $1{,}9\cdot10^{-7}$ und RK4 rund $1{,}4\cdot10^{-13}$. Rechts steht die gemessene Ordnung: rund $1{,}00$, $2{,}00$ und $4{,}00$.
 
-![Numerische und exakte Lösung von A-2 liegen fast aufeinander](a2_integralgleichung.png)
+Für große $h$ passt das noch nicht. Bei $h=0{,}25$ ist $z=-1$, und Euler multipliziert mit $1+z=0$. Die Näherung springt sofort auf null. Deshalb zeigt die Steigung zwischen $h=0{,}5$ und $0{,}25$ ein falsches $q$ von rund $5{,}7$.
 
-Schon mit nur zehn Schritten ($h=0{,}2$) liegen die roten Punkte auf der exakten Kurve. Bei $t=2$ ist der Fehler ungefähr $0{,}0019$. Man sieht auch, wie $y$ sich dem Grenzwert $\pi$ nähert.
+![Fehler und gemessene Ordnung aller sechs Verfahren über h](aufgabe2_konvergenz.png)
 
-![Fehler über der Schrittweite: RK3 fällt mit Steigung 3, Euler mit Steigung 1](a3_konvergenz.png)
+Bei gleicher Ordnung liegen die Kurven für kleine $h$ nah beieinander. Implizites und explizites Euler fallen dort fast zusammen. Gauß ist noch genauer als RK4, bei $h=2^{-10}$ rund $2{,}4\cdot10^{-14}$.
 
-Beide Achsen sind logarithmisch. Dann wird $\text{Fehler}\sim h^p$ zu einer Geraden mit Steigung $p$. Halbieren wir $h$, fällt der RK3-Fehler auf ein Achtel: Die gemessene Ordnung geht von rund $3{,}3$ auf $3{,}01$. Beim Euler-Verfahren halbiert sich der Fehler nur, Ordnung rund $1{,}01$. Bei $h\approx0{,}003$ ist der RK3-Fehler rund $5\cdot10^{-9}$, der Euler-Fehler rund $3\cdot10^{-4}$.
+**Antwort auf die Frage:** Die gemessene Ordnung stimmt nur für kleine $h$ mit der Konsistenzordnung überein. Erst dann ist $z=h\lambda$ klein, und die vernachlässigten höheren Glieder in $h$ spielen keine Rolle mehr. Ab wann $|q-p|\le0{,}1$ bis zum Ende gilt:
+
+| Verfahren | ab $h\le$ | also $\lvert h\lambda\rvert\le$ |
+|---|---|---|
+| Explizites Euler | $2^{-5}\approx0{,}031$ | $0{,}125$ |
+| Heun, RK4 | $2^{-6}\approx0{,}016$ | $0{,}0625$ |
+| Crank-Nicolson, Gauß | $2^{-3}=0{,}125$ | $0{,}5$ |
+| Implizites Euler | $2^{-2}=0{,}25$ | $1$ |
+
+Die impliziten Verfahren erreichen ihre Ordnung also schon bei viel größeren Schritten.
 
 ## Kurz gesagt
 
-- Jede Gleichung höherer Ordnung wird zu einem System erster Ordnung: Jede Ableitung bekommt einen eigenen Namen.
-- Eine Integralgleichung wird durch Ableiten zur Differentialgleichung, der Startwert steht beim leeren Integral.
-- Die Simpson-Regel legt $b$ und $c$ fest, die Ordnungsbedingungen dann eindeutig $A$. Das Ergebnis hat im Experiment wirklich Ordnung 3.
+- Jedes Runge-Kutta-Verfahren ist durch sein Butcher-Tableau gegeben; explizite brauchen nur einen gemeinsamen Schritt, implizite zusätzlich einen Gleichungslöser.
+- Im log-log-Plot ist der Fehler eine Gerade mit Steigung $p$: Euler 1, Heun und Crank-Nicolson 2, RK4 und Gauß 4.
+- Das gilt erst, wenn $h\lambda$ klein ist. Für große Schritte weicht die gemessene Ordnung ab, bei expliziten Verfahren stärker als bei impliziten.
