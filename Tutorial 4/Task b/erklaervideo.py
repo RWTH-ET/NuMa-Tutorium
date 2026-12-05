@@ -18,7 +18,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import av
 import contourpy
 import matplotlib
 import matplotlib.pyplot as plt
@@ -39,94 +38,6 @@ FORMEL_MASSSTAB = 0.00036  # Mathtext-SVG-Einheiten pro Schriftgrad, passend zu 
 # Sie brauchen Referenzlösungen mit bis zu 65.536 Gauß-Schritten und werden hier nicht neu gerechnet.
 ABSCHNITT_I = {"RK4 stabil": 8192, "RK4 genau": 8192, "Gauß genau": 64}
 ABSCHNITT_II = {"RK4 stabil": 64, "RK4 genau": 128, "Gauß genau": 128}
-
-# Sprecher: eine Tondatei pro Abschnitt in sprecher/<schluessel>.mp3. Fehlt eine Datei,
-# läuft das Video an dieser Stelle stumm weiter.
-SPRECHER_ORDNER = ORDNER / "sprecher"
-SPRECHTEXT = {
-    "t0": "Wann ist ein Problem steif? Darum geht es in Task b von Tutorial 4. Erst "
-          "wiederholen wir, was wir aus Task a brauchen. Dann klären wir, was "
-          "Stabilität heißt, und rechnen die Aufgaben 3 und 4 durch.",
-    "t1_awp": "Ein Anfangswertproblem ist eine Änderungsregel plus Startwert, hier y "
-              "Strich gleich t Quadrat mal Sinus y, mit Startwert 2.",
-    "t1_euler": "Euler schaut einmal auf die Steigung und geht dann geradeaus. Das "
-                "liegt deutlich daneben.",
-    "t1_rk3": "Runge-Kutta schaut an mehreren Stellen nach der Steigung und mittelt. "
-              "Das RK3 aus A 3 ist so etwa dreimal genauer.",
-    "t1_system": "Trick aus A 1: Jede Ableitung bekommt einen Namen, hier die "
-                 "Geschwindigkeit v. So wird zweite Ordnung zu einem System erster "
-                 "Ordnung.",
-    "t1_schritt": "Ein Runge-Kutta-Schritt berechnet Stufen k i, Steigungen an "
-                  "Zwischenstellen. Die Zahlen dazu stehen im Butcher-Tableau.",
-    "t1_tableau": "Bei RK4 stehen auf und über der Diagonalen nur Nullen: Jede Stufe "
-                  "braucht nur frühere, das ist explizit. Bei Gauß hängen die Stufen "
-                  "voneinander ab, das ist implizit, und das Newton-Verfahren löst sie "
-                  "in jedem Schritt.",
-    "t1_verfahren": "Task b vergleicht sechs Verfahren, drei explizite und drei "
-                    "implizite.",
-    "t2_test": "Für die Stabilität nehmen wir die Testgleichung y Strich gleich Lambda "
-               "y, mit negativem Lambda.",
-    "t2_euler": "Ein Euler-Schritt macht daraus: 1 plus h Lambda, mal y.",
-    "t2_R": "Bei jedem Runge-Kutta-Verfahren ist ein Schritt eine Multiplikation mit R "
-            "von z, mit z gleich h mal Lambda.",
-    "t2_fehler": "Damit wird auch jeder alte Fehler multipliziert. Bei 0,5 stirbt er "
-                 "aus, bei 1,5 wird aus einem Hundertstel nach 40 Schritten über "
-                 "100.000.",
-    "t2_formeln": "Beim expliziten Euler ist R gleich 1 plus z, beim impliziten 1 durch"
-                  " 1 minus z. Stabil heißt: Betrag von R höchstens 1.",
-    "t2_explizit": "Bei expliziten Verfahren ist R ein Polynom und wächst für große z. "
-                   "Das Gebiet ist nur eine Insel, auf der reellen Achse bis minus 2, "
-                   "bei RK4 bis etwa minus 2,8.",
-    "t2_implizit": "Bei impliziten Verfahren ist R ein Bruch und bleibt in der ganzen "
-                   "linken Halbebene höchstens 1. Solche Verfahren heißen A-stabil.",
-    "t2_kreuze": "Die grauen Kreuze bei minus 2,5 und minus 5 testen wir gleich in "
-                 "Aufgabe 3.",
-    "t3_pr": "Aufgabe 3: die Prothero-Robinson-Gleichung. Mit Startwert 1 ist die "
-             "Lösung immer Kosinus t. Abweichungen klingen ab, Lambda bestimmt nur das "
-             "Tempo.",
-    "t3_fehler": "Der Fehler am Ende sammelt die lokalen Fehler Tau aller Schritte. R "
-                 "steht für die Stabilität, Tau für die Genauigkeit. Ist R höchstens 1,"
-                 " bleibt der Euler-Fehler unter T mal h halbe.",
-    "t3_v1": "Versuch 1: z gleich minus 2,5. Für Euler ist der Betrag von R 1,5, für "
-             "RK4 etwa 0,65. Euler wächst als Gerade bis über 100.000, RK4 bleibt bei "
-             "wenigen Hundertsteln.",
-    "t3_dusche": "Warum schaukelt Euler? Wie bei einer Dusche, die schnell reagiert: "
-                 "Ist es zu heiß, drehst du zu weit Richtung kalt, dann zu weit zurück,"
-                 " und alles schaukelt sich auf. Genau das macht R gleich minus 1,5. "
-                 "Ein implizites Verfahren schaut, wo das Wasser nach dem Drehen "
-                 "landet.",
-    "t3_v2": "Versuch 2: z gleich minus 5, außerhalb aller expliziten Gebiete. Euler, "
-             "Heun und RK4 explodieren, die impliziten Verfahren bleiben stabil und "
-             "genau.",
-    "t3_v3": "Versuch 3: Euler mit h gleich 0,01 bis Lambda minus 200. Solange z im "
-             "Stabilitätsgebiet liegt, bleibt der Fehler weit unter der Schranke.",
-    "t3_kern": "Das ist der Kern: Steif heißt, die Stabilität begrenzt die "
-               "Schrittweite, nicht die Genauigkeit.",
-    "t4_system": "Aufgabe 4: der Van-der-Pol-Oszillator als System, dazu seine Jacobi-"
-                 "Matrix, also die Ableitung von f nach y.",
-    "t4_lokal": "Kleine Abweichungen gehorchen ungefähr w Strich gleich J mal w. Die "
-                "Eigenwerte von J spielen also lokal die Rolle von Lambda.",
-    "t4_quotient": "Der Steifheitsquotient teilt den größten Eigenwertbetrag durch den "
-                   "kleinsten.",
-    "t4_mu1": "Bei Mü gleich 1 schwingt es weich, der große Eigenwert bleibt unter 3. "
-              "Der Quotient springt nur kurz hoch, wenn der kleine Eigenwert durch null"
-              " läuft. Keine Steifheit.",
-    "t4_mu100": "Bei Mü gleich 100 wechseln langsame Äste und kurze Sprünge. Auf den "
-                "langsamen Ästen liegt der große Eigenwert bei rund 300, obwohl sich x "
-                "kaum ändert: steif.",
-    "t4_tabelle": "Der größte Quotient ist in beiden Fällen riesig, weil der kleine "
-                  "Eigenwert durch null läuft. Das allein sagt nichts.",
-    "t4_rechnung": "Wie klein muss h für RK4 sein? Bei Mü gleich 1 etwa 0,94. Bei Mü "
-                   "gleich 100 nur 0,0093, also über 5000 Schritte für die Länge 50, "
-                   "als Zweierpotenz 8192.",
-    "t4_balken": "Gemessen braucht Gauß im langsamen Abschnitt 64 Schritte, RK4 8192. "
-                 "Im Sprung brauchen beide 128: Dort begrenzt die Genauigkeit h, und "
-                 "der billigere explizite Schritt gewinnt.",
-    "t5": "Kurz gesagt: Stabilität hängt nur von z gleich h Lambda ab. Steif ist ein "
-          "Problem, wenn die Stabilität und nicht die Genauigkeit die Schrittweite "
-          "begrenzt. Und ein großer Quotient warnt nur, wenn ein großer Eigenwert "
-          "dahintersteckt.",
-}
 
 # Farben aus Tutorial 4/graphguide.md (tab-Farben als Hex-Werte für Manim).
 FARBE_SCHRANKE = "#808080"
@@ -245,34 +156,8 @@ def ueberschrift(szene, inhalt):
     return gruppe
 
 
-def tondauer(datei):
-    """Gib die Länge einer Tondatei in Sekunden zurück."""
-    with av.open(str(datei)) as container:
-        return container.duration / av.time_base
-
-
-def sprich(szene, schluessel):
-    """Starte den Sprecher für einen Abschnitt, sobald der vorige fertig ist."""
-    datei = SPRECHER_ORDNER / f"{schluessel}.mp3"
-    if not datei.exists():
-        return
-    ausreden(szene, nachlauf=0.25)
-    # Direkt an den File-Writer: scene.add_sound verwirft den Ton, wenn die
-    # Animation davor aus dem Cache kam (Manim 0.22).
-    szene.renderer.file_writer.add_sound(str(datei), szene.time)
-    szene.ton_ende = szene.time + tondauer(datei)
-
-
-def ausreden(szene, nachlauf=0.6):
-    """Warte, bis der Sprecher fertig ist, plus eine kurze Pause."""
-    rest = getattr(szene, "ton_ende", 0.0) + nachlauf - szene.time
-    if rest > 0.05:
-        szene.wait(rest)
-
-
 def leeren(szene):
-    """Warte auf den Sprecher und blende dann alles aus, was gerade zu sehen ist."""
-    ausreden(szene)
+    """Blende alles aus, was gerade zu sehen ist."""
     if szene.mobjects:
         szene.play(*[FadeOut(m) for m in szene.mobjects], run_time=0.6)
 
@@ -472,7 +357,6 @@ def teil_titel(szene):
     unterzeile = text("Tutorium Numerische Mathematik · Tutorial 4, Task b (Aufgaben 3 und 4)",
                       26, GRAU_TEXT)
     kopf = VGroup(titel, unterzeile).arrange(DOWN, buff=0.3).to_edge(UP, buff=0.9)
-    sprich(szene, "t0")
     szene.play(Write(titel), run_time=1.5)
     szene.play(FadeIn(unterzeile, shift=0.2 * UP))
     plan = absatz(
@@ -490,7 +374,6 @@ def teil_titel(szene):
 
 def teil_grundlagen(szene):
     """Teil 1: Anfangswertproblem, Euler gegen Runge-Kutta, System, Butcher-Tableau."""
-    sprich(szene, "t1_awp")
     kopf = ueberschrift(szene, "1 · Was wir aus Task a brauchen")
 
     # Anfangswertproblem mit dem Beispiel aus A-2.
@@ -517,7 +400,6 @@ def teil_grundlagen(szene):
 
     # Euler mit vier Schritten: an jedem Punkt die Steigung nehmen und geradeaus gehen.
     t_euler, y_euler = task_a.loese_awp(task_a.f_a2, 2.0, 2.0, 4, [[0.0]], [1.0], [0.0])
-    sprich(szene, "t1_euler")
     euler_text = absatz(
         zeile("$h=0{,}5$", "Euler: einmal die Steigung ansehen,", groesse=24),
         text("dann geradeaus bis zum nächsten Schritt.", 24),
@@ -540,7 +422,6 @@ def teil_grundlagen(szene):
     b3 = [float(x) for x in b3]
     c3 = [float(x) for x in c3]
     t_rk3, y_rk3 = task_a.loese_awp(task_a.f_a2, 2.0, 2.0, 4, A3, b3, c3)
-    sprich(szene, "t1_rk3")
     rk_text = absatz(
         text("Runge-Kutta (RK3 aus A-3): die Steigung an", 24, FARBE_RK3),
         text("mehreren Stellen ansehen und geschickt mitteln.", 24),
@@ -561,7 +442,6 @@ def teil_grundlagen(szene):
     leeren(szene)
 
     # Höhere Ableitungen werden zu einem System erster Ordnung (Idee aus A-1).
-    sprich(szene, "t1_system")
     kopf = ueberschrift(szene, "1 · Aus zweiter Ordnung wird ein System")
     satz = absatz(
         text("Löser verstehen nur erste Ableitungen. Der Trick aus A-1:", 28),
@@ -591,7 +471,6 @@ def teil_grundlagen(szene):
     leeren(szene)
 
     # Ein Runge-Kutta-Schritt und das Butcher-Tableau.
-    sprich(szene, "t1_schritt")
     kopf = ueberschrift(szene, "1 · Ein Runge-Kutta-Schritt")
     schritt = formel(r"k_i=f\left(t_j+c_ih,\;y_j+h\sum_{n=1}^{s}a_{in}k_n\right),\qquad"
                      r"y_{j+1}=y_j+h\sum_{i=1}^{s}b_ik_i", 34)
@@ -623,7 +502,6 @@ def teil_grundlagen(szene):
     szene.play(FadeIn(links, shift=0.2 * UP))
     szene.play(FadeIn(rechts, shift=0.2 * UP))
     szene.wait(2)
-    sprich(szene, "t1_tableau")
     szene.play(FadeOut(schritt), FadeOut(deutung),
                beide.animate.next_to(kopf, DOWN, buff=0.5).set_x(0))
 
@@ -651,7 +529,6 @@ def teil_grundlagen(szene):
     leeren(szene)
 
     # Die sechs Verfahren aus Task b mit ihren Farben.
-    sprich(szene, "t1_verfahren")
     kopf = ueberschrift(szene, "1 · Die sechs Verfahren in Task b")
     explizit = VGroup(text("explizit, durchgezogen", 26, GRAU_TEXT),
                       legende(["Euler explizit", "Heun", "RK4"], 28)).arrange(
@@ -672,7 +549,6 @@ def teil_grundlagen(szene):
 
 def teil_stabilitaet(szene):
     """Teil 2: Testgleichung, Stabilitätsfunktion, Stabilitätsgebiete."""
-    sprich(szene, "t2_test")
     kopf = ueberschrift(szene, "2 · Die Testgleichung")
     test = formel(r"y\,'=\lambda\,y,\qquad \lambda<0,\qquad y(t)=e^{\lambda t}\,y_0", 40)
     test.next_to(kopf, DOWN, buff=0.6).set_x(0)
@@ -681,12 +557,10 @@ def teil_stabilitaet(szene):
     szene.play(Write(test), run_time=1.5)
     szene.play(FadeIn(satz1))
     szene.wait(2)
-    sprich(szene, "t2_euler")
     euler = formel(r"\mathrm{Euler:}\quad y_{j+1}=y_j+h\lambda\,y_j=(1+h\lambda)\,y_j", 38)
     euler.next_to(satz1, DOWN, buff=0.55)
     szene.play(FadeIn(euler, shift=0.2 * DOWN))
     szene.wait(2.5)
-    sprich(szene, "t2_R")
     allgemein = formel(r"y_{j+1}=R(z)\,y_j,\qquad z=h\lambda", 46)
     allgemein.next_to(euler, DOWN, buff=0.55)
     rahmen = SurroundingRectangle(allgemein, color=FARBE_Y, buff=0.2, corner_radius=0.1)
@@ -702,7 +576,6 @@ def teil_stabilitaet(szene):
     leeren(szene)
 
     # Einfach erklärt: Ein Fehler wird pro Schritt mit |R| multipliziert.
-    sprich(szene, "t2_fehler")
     kopf = ueberschrift(szene, "2 · Was |R(z)| mit einem Fehler macht")
     kasten = einfach_erklaert(
         text("Ein alter Fehler von 0,01 wird", 24),
@@ -742,11 +615,10 @@ def teil_stabilitaet(szene):
                     text("um einen festen Faktor zur Geraden.", 22, GRAU_TEXT), abstand=0.1)
     gerade.next_to(kasten, DOWN, buff=0.5, aligned_edge=LEFT)
     szene.play(FadeIn(gerade))
-    szene.wait(2)
+    szene.wait(5)
     leeren(szene)
 
     # Stabilitätsfunktionen und Stabilitätsgebiete.
-    sprich(szene, "t2_formeln")
     kopf = ueberschrift(szene, "2 · Das Stabilitätsgebiet")
     formeln = formel(r"R_\mathrm{Euler}(z)=1+z,\qquad R_\mathrm{impl.\,Euler}(z)=\frac{1}{1-z},"
                      r"\qquad R_\mathrm{CN}(z)=\frac{1+z/2}{1-z/2}", 34)
@@ -757,7 +629,6 @@ def teil_stabilitaet(szene):
     szene.play(Write(formeln), run_time=2)
     szene.play(FadeIn(gebiet))
     szene.wait(4)
-    sprich(szene, "t2_explizit")
     szene.play(FadeOut(formeln), FadeOut(gebiet))
 
     explizite = ["Euler explizit", "Heun", "RK4"]
@@ -792,7 +663,6 @@ def teil_stabilitaet(szene):
     satz_e[0][0].set_color(FARBE_RK4)
     szene.play(FadeIn(satz_e))
     szene.wait(4)
-    sprich(szene, "t2_implizit")
     for k in range(3):
         szene.play(FadeIn(flaechen_i[k]), FadeIn(leg_i[k]), run_time=0.8)
     szene.play(Create(raender_i), run_time=1.2)
@@ -806,7 +676,6 @@ def teil_stabilitaet(szene):
     szene.wait(3)
 
     # Die beiden Punkte, die Aufgabe 3 gleich benutzt.
-    sprich(szene, "t2_kreuze")
     kreuze = VGroup()
     for ebene in [ebene_e, ebene_i]:
         for z in [-2.5, -5.0]:
@@ -823,7 +692,6 @@ def teil_stabilitaet(szene):
 
 def teil_prothero_robinson(szene):
     """Teil 3: Aufgabe 3 mit den drei Versuchen an der Prothero-Robinson-Gleichung."""
-    sprich(szene, "t3_pr")
     kopf = ueberschrift(szene, "3 · Aufgabe 3: Prothero-Robinson")
     gleichung = formel(r"y\,'=\lambda\,(y-\cos t)-\sin t,\qquad y(0)=1,\qquad y(t)=\cos t", 38)
     gleichung.next_to(kopf, DOWN, buff=0.5).set_x(0)
@@ -860,7 +728,6 @@ def teil_prothero_robinson(szene):
     leeren(szene)
 
     # Fehler = Stabilität mal Genauigkeit.
-    sprich(szene, "t3_fehler")
     kopf = ueberschrift(szene, "3 · Woraus der Fehler besteht")
     fehler = formel(r"e_N=\sum_{j=0}^{N-1}R(h\lambda)^{N-1-j}\,\tau_j", 50)
     fehler.next_to(kopf, DOWN, buff=0.7).set_x(0)
@@ -890,11 +757,10 @@ def teil_prothero_robinson(szene):
     for z in erkl:
         szene.play(FadeIn(z, shift=0.1 * DOWN), run_time=0.8)
         szene.wait(2)
-    szene.wait(0.5)
+    szene.wait(2)
     leeren(szene)
 
     # Versuch 1: Instabilität bei z = -2,5.
-    sprich(szene, "t3_v1")
     kopf = ueberschrift(szene, "3 · Versuch 1: Instabilität")
     ts_e, f_e, z_e, R_e = task_b.a3_versuch("Euler explizit", task_b.LAMBDA_INSTABIL,
                                             task_b.H_INSTABIL)
@@ -940,7 +806,6 @@ def teil_prothero_robinson(szene):
     leeren(szene)
 
     # Einfach erklärt: die Dusche, mit den Werten R^j für z = -2,5.
-    sprich(szene, "t3_dusche")
     kopf = ueberschrift(szene, "3 · Warum explizites Euler hier schaukelt")
     kasten = einfach_erklaert(
         text("Eine Dusche reagiert sehr schnell auf den Regler.", 22),
@@ -978,7 +843,6 @@ def teil_prothero_robinson(szene):
     leeren(szene)
 
     # Versuch 2: Steifheit bei z = -5 mit allen sechs Verfahren.
-    sprich(szene, "t3_v2")
     kopf = ueberschrift(szene, "3 · Versuch 2: Steifheit")
     vorgabe = zeile("$\\lambda=-100,\\quad h=0{,}05,\\quad z=-5$", "· alle sechs Verfahren",
                     groesse=26).next_to(kopf, DOWN, buff=0.4, aligned_edge=LEFT)
@@ -997,13 +861,13 @@ def teil_prothero_robinson(szene):
     szene.play(FadeIn(tab[0]), Create(tab[-1]))
     for k in range(1, 7):
         szene.play(FadeIn(tab[k], shift=0.1 * DOWN), run_time=0.6)
-        szene.wait(0.3)
+        szene.wait(0.6)
     oben = SurroundingRectangle(VGroup(tab[1], tab[3]), color=FARBE_EULER, buff=0.08,
                                 corner_radius=0.08)
     unten = SurroundingRectangle(VGroup(tab[4], tab[6]), color=FARBE_GAUSS, buff=0.08,
                                  corner_radius=0.08)
     szene.play(Create(oben))
-    szene.wait(0.5)
+    szene.wait(1.5)
     szene.play(Create(unten))
     schluss = absatz(
         zeile("Jede Vorhersage aus", "$|R(z)|$", "trifft ein.", groesse=24),
@@ -1011,11 +875,10 @@ def teil_prothero_robinson(szene):
               groesse=24),
         abstand=0.12).to_edge(DOWN, buff=0.35)
     szene.play(FadeIn(schluss))
-    szene.wait(2)
+    szene.wait(6)
     leeren(szene)
 
     # Versuch 3: Genauigkeit, explizites Euler mit h = 0,01 bis zur Stabilitätsgrenze.
-    sprich(szene, "t3_v3")
     kopf = ueberschrift(szene, "3 · Versuch 3: Genauigkeit")
     vorgabe = zeile("Euler explizit,", "$h=0{,}01$,", "$\\lambda$", "von", "$-1$", "bis",
                     "$-200$,", "also", "$z$", "von", "$-0{,}01$", "bis", "$-2$",
@@ -1056,7 +919,6 @@ def teil_prothero_robinson(szene):
         abstand=0.12).to_edge(LEFT, buff=0.5).match_y(ax)
     szene.play(FadeIn(erkl))
     szene.wait(5)
-    sprich(szene, "t3_kern")
     kernsatz = text("Steif heißt: Die Stabilität begrenzt die Schrittweite, nicht die Genauigkeit.",
                     26, fett=True)
     rahmen = SurroundingRectangle(kernsatz, color=FARBE_Y, fill_color=KASTEN, fill_opacity=1,
@@ -1122,7 +984,6 @@ def vdp_bild(mu, T, ts, x, l1, l2, q):
 
 def teil_van_der_pol(szene):
     """Teil 4: Aufgabe 4, Eigenwerte der Jacobi-Matrix, Steifheitsquotient, Schrittzahlen."""
-    sprich(szene, "t4_system")
     kopf = ueberschrift(szene, "4 · Aufgabe 4: Van der Pol")
     f_vek = matrix([["v"], [r"\mu\,(1-x^2)\,v-x"]], 32)
     J_mat = matrix([["0", "1"], [r"-2\mu xv-1", r"\mu\,(1-x^2)"]], 32)
@@ -1134,7 +995,6 @@ def teil_van_der_pol(szene):
     jacobi.next_to(system, DOWN, buff=0.3)
     szene.play(FadeIn(jacobi))
     szene.wait(2)
-    sprich(szene, "t4_lokal")
     lokal = formel(r"w\,'\approx J_{f_\mu}\,w", 44).next_to(jacobi, DOWN, buff=0.5)
     erkl = absatz(
         zeile("Kleine Abweichungen", "$w$", "von der Lösung gehorchen ungefähr dieser Gleichung.",
@@ -1146,7 +1006,6 @@ def teil_van_der_pol(szene):
     szene.play(Write(lokal))
     szene.play(FadeIn(erkl))
     szene.wait(4)
-    sprich(szene, "t4_quotient")
     quotient = zeile("Steifheitsquotient:", "$|\\lambda_1|\\,/\\,|\\lambda_2|$", "mit",
                      "$|\\lambda_1|\\geq|\\lambda_2|$", groesse=26)
     quotient[1].set_color(FARBE_QUOTIENT)
@@ -1167,7 +1026,6 @@ def teil_van_der_pol(szene):
     for mu, T in [(1.0, 8.0), (100.0, 180.0)]:
         kopf = ueberschrift(szene, f"4 · Van der Pol mit μ = {int(mu)}")
         t_d, x_d, l1_d, l2_d, q_d = werte[(mu, "kurven")]
-        sprich(szene, f"t4_mu{int(mu)}")
         rahmen, kurven = vdp_bild(mu, T, t_d, x_d, l1_d, l2_d, q_d)
         # Rahmen und Kurven gemeinsam verschieben, sonst passen sie nicht mehr zusammen.
         VGroup(rahmen, kurven).to_edge(LEFT, buff=1.0).shift(0.45 * DOWN)
@@ -1203,7 +1061,6 @@ def teil_van_der_pol(szene):
         leeren(szene)
 
     # Der große Quotient allein reicht nicht.
-    sprich(szene, "t4_tabelle")
     kopf = ueberschrift(szene, "4 · Wann ist der Quotient ein Warnsignal?")
     tab = tabelle([
         ["μ", "größtes |λ₁|", "Median Quotient", "größter Quotient"],
@@ -1219,18 +1076,17 @@ def teil_van_der_pol(szene):
         text("Das sagt nichts über Steifheit.", 26),
         abstand=0.15).next_to(tab, DOWN, buff=0.5).set_x(0)
     szene.play(FadeIn(satz))
-    szene.wait(2)
+    szene.wait(3)
     kernsatz = text("Ein großer Quotient warnt nur, wenn er von einem großen |λ₁| kommt.", 26,
                     fett=True)
     rahmen = SurroundingRectangle(kernsatz, color=FARBE_Y, fill_color=KASTEN, fill_opacity=1,
                                   buff=0.25, corner_radius=0.12)
     VGroup(rahmen, kernsatz).next_to(satz, DOWN, buff=0.5)
     szene.play(FadeIn(rahmen), Write(kernsatz), run_time=1.5)
-    szene.wait(2)
+    szene.wait(5)
     leeren(szene)
 
     # Mini-Rechnung zur Schrittweite von RK4.
-    sprich(szene, "t4_rechnung")
     kopf = ueberschrift(szene, "4 · Wie klein muss h für RK4 sein?")
     A, b, c = task_b.tableau("RK4")
     grenze = abs(task_b.a3_reelle_grenze(A, b, c))
@@ -1256,12 +1112,11 @@ def teil_van_der_pol(szene):
     szene.play(FadeIn(kasten[0]), FadeIn(kasten[1][0]))
     for z in kasten[1][1:]:
         szene.play(FadeIn(z, shift=0.1 * DOWN), run_time=0.8)
-        szene.wait(1.7)
-    szene.wait(1)
+        szene.wait(2.2)
+    szene.wait(3)
     leeren(szene)
 
     # Gemessene Schrittzahlen für mu = 100.
-    sprich(szene, "t4_balken")
     kopf = ueberschrift(szene, "4 · Gemessen: kleinstes N mit Fehler unter 10⁻³")
     abschnitte = VGroup()
     for name, ergebnis in [("(i) langsamer Abschnitt, T = 50", ABSCHNITT_I),
@@ -1290,7 +1145,7 @@ def teil_van_der_pol(szene):
         for eintrag in teil[1]:
             szene.play(GrowFromEdge(eintrag[1], LEFT), FadeIn(eintrag[0]), FadeIn(eintrag[2]),
                        run_time=1)
-        szene.wait(0.5)
+        szene.wait(1)
     faktor = ABSCHNITT_I["RK4 genau"] // ABSCHNITT_I["Gauß genau"]
     erkl_i = absatz(
         text(f"Gauß braucht {faktor}-mal weniger Schritte.", 22, fett=True),
@@ -1308,14 +1163,13 @@ def teil_van_der_pol(szene):
     for erkl, teil in [(erkl_i, abschnitte[0]), (erkl_ii, abschnitte[1])]:
         erkl.align_to(teil, UP).to_edge(RIGHT, buff=0.4)
         szene.play(FadeIn(erkl, shift=0.2 * LEFT))
-        szene.wait(3.5)
-    szene.wait(0.5)
+        szene.wait(5)
+    szene.wait(2)
     leeren(szene)
 
 
 def teil_fazit(szene):
     """Teil 5: die drei Sätze, die man behalten soll."""
-    sprich(szene, "t5")
     kopf = ueberschrift(szene, "5 · Kurz gesagt")
     punkte = VGroup(
         absatz(zeile("Ob ein Verfahren stabil rechnet, hängt nur von", r"$z=h\lambda$", "ab.",
@@ -1336,7 +1190,7 @@ def teil_fazit(szene):
         marke = Dot(radius=0.07, color=FARBE_Y).next_to(punkt[0], LEFT, buff=0.3)
         szene.play(FadeIn(marke), FadeIn(punkt, shift=0.15 * RIGHT), run_time=1)
         szene.wait(5)
-    szene.wait(0.5)
+    szene.wait(3)
     leeren(szene)
 
 
