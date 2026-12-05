@@ -58,18 +58,18 @@ Das Gauß-Verfahren hat eigentlich Ordnung 4. Bei großem $|h\lambda|$ gilt aber
 
 | Platz | Verfahren | $N$ | $h$ | Laufzeit |
 |---|---|---|---|---|
-| 1 | Crank-Nicolson | $289$ | $0{,}0346$ | $11{,}5\,\mathrm{ms}$ |
-| 2 | Euler explizit | $70.711$ | $1{,}41\cdot10^{-4}$ | $69{,}1\,\mathrm{ms}$ |
-| 3 | Gauß (2-stufig) | $2.194$ | $4{,}56\cdot10^{-3}$ | $88{,}7\,\mathrm{ms}$ |
-| 4 | RK4 | $44.984$ | $2{,}22\cdot10^{-4}$ | $92{,}6\,\mathrm{ms}$ |
-| 5 | Heun | $80.902$ | $1{,}24\cdot10^{-4}$ | $98{,}1\,\mathrm{ms}$ |
-| 6 | Euler implizit | $50.000$ | $2\cdot10^{-4}$ | $1752\,\mathrm{ms}$ |
+| 1 | Crank-Nicolson | $289$ | $0{,}0346$ | $12{,}4\,\mathrm{ms}$ |
+| 2 | Euler explizit | $70.711$ | $1{,}41\cdot10^{-4}$ | $37{,}6\,\mathrm{ms}$ |
+| 3 | Heun | $80.902$ | $1{,}24\cdot10^{-4}$ | $67{,}0\,\mathrm{ms}$ |
+| 4 | RK4 | $44.984$ | $2{,}22\cdot10^{-4}$ | $67{,}3\,\mathrm{ms}$ |
+| 5 | Gauß | $2.194$ | $4{,}56\cdot10^{-3}$ | $97{,}6\,\mathrm{ms}$ |
+| 6 | Euler implizit | $50.000$ | $2\cdot10^{-4}$ | $1792\,\mathrm{ms}$ |
 
-Die Plätze 3 bis 5 liegen nur rund 10 % auseinander. In früheren Läufen lag auch RK4 auf Platz 3. Die Reihenfolge dort ist also nicht sicher.
+Die **Top 3** sind also Crank-Nicolson, Euler explizit und Heun. Heun und RK4 liegen aber praktisch gleichauf. Welches von beiden Platz 3 bekommt, entscheidet der Zufall der Zeitmessung. Laufzeiten hängen außerdem vom Rechner ab. Die Schrittzahlen $N$ und die Fehler sind dagegen auf jedem Rechner gleich.
 
 > **Einfach erklärt:** Warum schlägt das einfache Euler-Verfahren RK4? Wir zählen, wie oft die rechte Seite $f$ ausgewertet wird. Euler: $70.711$ Schritte mal $1$ Stufe, also rund $71.000$ Auswertungen. RK4: $44.984$ Schritte mal $4$ Stufen, also rund $180.000$. Heun: $80.902$ mal $2$, also rund $162.000$. Die Stabilität erzwingt bei allen fast dasselbe $h$, deshalb gewinnt das Verfahren mit der wenigsten Arbeit pro Schritt.
 
-Ein impliziter Schritt ist teuer. Das Programm löst pro Schritt ein kleines Gleichungssystem mit dem Newton-Verfahren. Beim impliziten Euler-Verfahren kostet ein Schritt so rund $35\,\mu\mathrm{s}$, beim expliziten rund $1\,\mu\mathrm{s}$. Implizit lohnt sich also nur, wenn es viel größere Schritte erlaubt. Crank-Nicolson schafft das: $289$ statt $70.711$ Schritte.
+Ein impliziter Schritt ist teuer. Das Programm löst pro Schritt ein kleines Gleichungssystem mit dem Newton-Verfahren. Beim impliziten Euler-Verfahren kostet ein Schritt so rund $36\,\mu\mathrm{s}$, beim expliziten rund $0{,}5\,\mu\mathrm{s}$. Implizit lohnt sich also nur, wenn es viel größere Schritte erlaubt. Crank-Nicolson schafft das: $289$ statt $70.711$ Schritte.
 
 ## Diagramme lesen
 

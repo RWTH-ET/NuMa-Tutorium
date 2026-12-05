@@ -99,7 +99,9 @@ Das Programm sagt für beide Abschnitte bei $\mu=100$ das kleinste stabile $N=2^
 | (i) langsam, $y_0=(2;\,0)$, $T=50$ | $N=8192$ | $N=8192$ (bei $4096$ Überlauf) | jedes $N$ | $N=64$ |
 | (ii) Sprung, $y_0=(1;\,-0{,}222)$, $T=0{,}4$ | $N=64$ | $N=128$ | jedes $N$ | $N=128$ |
 
-**Im langsamen Abschnitt (i) lohnt sich das implizite Verfahren.** Gauß braucht 128-mal weniger Schritte als RK4, weil nur RK4 von der Stabilität ausgebremst wird. Im Sprung (ii) brauchen beide gleich viele Schritte. Dort ändert sich $x$ selbst schnell, also begrenzt die Genauigkeit $h$. Das Problem ist dort nicht steif, und der billigere explizite Schritt gewinnt.
+**Im langsamen Abschnitt (i) lohnt sich das implizite Verfahren.** Gauß braucht 128-mal weniger Schritte als RK4, weil nur RK4 von der Stabilität ausgebremst wird. Dabei ist $N=64$ gar nicht durch die Genauigkeit begrenzt. Es ist das kleinste $N$ mit $h\le1$. Der Fehler liegt dort schon bei rund $2{,}1\cdot10^{-5}$, also rund 50-mal unter der Toleranz. Im Sprung (ii) brauchen beide gleich viele Schritte. Dort ändert sich $x$ selbst schnell, also begrenzt die Genauigkeit $h$. Das Problem ist dort nicht steif, und der billigere explizite Schritt gewinnt.
+
+Im Sprung zeigt sich noch eine zweite Grenze des impliziten Verfahrens. In jedem Schritt muss das Newton-Verfahren die Stufen bestimmen. Es tastet sich von einem Startwert aus schrittweise an die Lösung heran. Bei $N=1$, $2$, $4$ und $16$ kommt es im Sprung nicht an. Das Programm meldet das und wertet den Lauf als ungültig. Ausgerechnet bei $N=8$ klappt es, aber der Fehler ist dort noch zu groß. A-stabil heißt also nicht, dass jedes große $h$ funktioniert: Auch der Gleichungslöser muss mitkommen.
 
 ## Diagramme lesen
 
