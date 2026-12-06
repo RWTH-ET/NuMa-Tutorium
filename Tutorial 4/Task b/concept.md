@@ -113,14 +113,14 @@ Dabei ist $R(h\lambda)^{N-1-j}$ der Teil für die **Stabilität** und $\tau_j$ d
 | | Euler implizit | $-100$ | $0{,}05$ | $-5$ | $0{,}17$ | stabil | rund $2{,}5\cdot10^{-4}$ |
 | | Crank-Nicolson | $-100$ | $0{,}05$ | $-5$ | $0{,}43$ | stabil | rund $2{,}1\cdot10^{-6}$ |
 | | Gauß | $-100$ | $0{,}05$ | $-5$ | $0{,}10$ | stabil | rund $1{,}4\cdot10^{-6}$ |
-| Genauigkeit | Euler explizit | $-1$ bis $-200$ | $0{,}01$ | $-0{,}01$ bis $-2$ | $\le1$ | stabil | höchstens $3{,}6\cdot10^{-3}$ |
+| Genauigkeit | Euler explizit | 60 Werte von $-0{,}1$ bis $-200$ | $0{,}01$ | $-0{,}001$ bis $-2$ | $\le1$ | stabil | höchstens rund $5{,}3\cdot10^{-3}$ |
 
 Jeder Versuch hat ein eigenes Diagramm (mehr dazu unter „Diagramme lesen“):
 
 - **Instabilität:** `aufgabe3_instabilitaet.png`. Der gemessene Fehler ist jeweils der höchste Punkt einer Kurve. Bei Euler ist das der rechte Rand bei $t=10$.
   Dazu zeigt `aufgabe3_instabilitaet_vorzeichen.png` denselben Versuch ohne Betrag, also mit Vorzeichen.
 - **Steifheit:** `aufgabe3_steifheit.png`. Die riesigen Fehler der expliziten Verfahren liegen weit über dem oberen Bildrand bei $10^{30}$. Sie stehen nur in der Konsolenausgabe. Die Fehler der impliziten Verfahren sind die höchsten Punkte der gestrichelten Kurven.
-- **Genauigkeit:** `aufgabe3_genauigkeit.png`. Jeder Punkt ist der maximale Fehler für ein $\lambda$. Der Wert $3{,}6\cdot10^{-3}$ ist der Punkt ganz links bei $|\lambda|=1$.
+- **Genauigkeit:** `aufgabe3_genauigkeit.png`. Jeder Punkt ist der maximale Fehler für ein $\lambda$. Der Wert $5{,}3\cdot10^{-3}$ ist das flache Stück ganz links bei kleinem $|\lambda|$.
 
 Jede Vorhersage trifft ein. **Für steife Probleme eignen sich die impliziten Verfahren:** Ihr Stabilitätsgebiet enthält die ganze linke Halbebene. Dort begrenzt nur die Genauigkeit die Schrittweite, nicht die Stabilität.
 
@@ -196,7 +196,17 @@ Aufgetragen ist wieder der Fehler über der Zeit, jetzt mit $\lambda=-100$ und $
 
 ![Maximaler Fehler des expliziten Euler-Verfahrens über |λ| bleibt unter T h/2](aufgabe3_genauigkeit.png)
 
-Hier ist nicht die Zeit aufgetragen, sondern $|\lambda|$. Jedes lila Dreieck ist der maximale Fehler eines ganzen Laufs mit $h=0{,}01$. Die graue gepunktete senkrechte Linie ist die Stabilitätsgrenze $|\lambda|=200$. Die graue gestrichelte waagrechte Linie oben ist die Schranke $Th/2=0{,}05$. Für jedes $\lambda$ bis zur Stabilitätsgrenze liegt der Fehler weit unter dieser Schranke. Er sinkt sogar mit $|\lambda|$, weil ein großes $|\lambda|$ alte Fehler stärker dämpft.
+Hier ist nicht die Zeit aufgetragen, sondern $|\lambda|$. Jedes lila Dreieck ist ein kompletter Lauf: 1000 Schritte mit $h=0{,}01$ von $t=0$ bis $t=10$. Davon ist nur der größte Fehler eingetragen. Das Aufgabenblatt verlangt „jedes $\lambda$“ im stabilen Bereich. Deshalb sind es 60 Läufe von $|\lambda|=0{,}1$ bis zur Stabilitätsgrenze $200$. Die lila Linie verbindet nur die Punkte; dazwischen ist nichts gerechnet. Die graue gepunktete senkrechte Linie ist die Stabilitätsgrenze $|\lambda|=200$. Die graue gestrichelte waagrechte Linie oben ist die Schranke $Th/2=0{,}05$. Alle 60 Läufe liegen darunter, der größte bei rund $5{,}3\cdot10^{-3}$.
+
+Die Kurve hat drei Abschnitte. Jeder folgt aus $e_{j+1}=R\,e_j+\tau_j$ mit $R=1+h\lambda$:
+
+| Abschnitt | $\lvert\lambda\rvert$ | $R$ | gemessener Fehler | Grund |
+|---|---|---|---|---|
+| links flach | bis rund $0{,}4$ | fast $1$ | rund $5{,}3\cdot10^{-3}$ | Kaum Dämpfung. Die lokalen Fehler wechseln mit $\cos t$ das Vorzeichen und heben sich teilweise auf. |
+| Mitte fallend | rund $1$ bis $100$ | $0$ bis $0{,}99$ | etwa $h/(2\lvert\lambda\rvert)$, z. B. $1{,}5\cdot10^{-4}$ bei $\lvert\lambda\rvert\approx33$ | Alte Fehler verblassen. Es bleiben etwa $\tau/(1-R)=\tau/(h\lvert\lambda\rvert)$ übrig. |
+| rechts flach | rund $100$ bis $200$ | $-1$ bis $0$ | $5\cdot10^{-5}=h^2/2$ | Ab $R\le0$ bleibt nur der letzte lokale Fehler sichtbar. |
+
+Ein großes $|\lambda|$ macht den Fehler also nicht größer, sondern kleiner, solange der Lauf stabil ist.
 
 ### `aufgabe4_mu100.png` – Van der Pol, $\mu=100$
 

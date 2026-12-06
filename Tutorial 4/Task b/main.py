@@ -15,7 +15,9 @@ H_INSTABIL = 0.25
 LAMBDA_STEIF = -100.0  # Steifheit: mit H_STEIF ist z = -5.
 H_STEIF = 0.05
 H_GENAU = 0.01  # Genauigkeit: explizites Euler stabil für |lambda| <= 2 / h = 200.
-LAMBDA_GENAU = [-1.0, -2.0, -5.0, -10.0, -20.0, -50.0, -100.0, -200.0]
+# Das Blatt fordert "jedes lambda" im stabilen Bereich: 60 Werte von -0,1 bis -200,
+# auf der logarithmischen Achse gleichmäßig verteilt.
+LAMBDA_GENAU = -np.geomspace(0.1, 200.0, 60)
 
 # Aufgabe 4: Van-der-Pol-Oszillator.
 H_REFERENZ = 0.001  # Schrittweite der Gauß-Referenzlösungen.
@@ -264,7 +266,7 @@ def plotte_steifheit(ergebnisse):
 def plotte_genauigkeit(lam_betraege, max_fehler):
     """Zeichne den maximalen Fehler des expliziten Euler-Verfahrens über |lambda|."""
     plt.figure(figsize=(9, 5))
-    plt.loglog(lam_betraege, max_fehler, "v-", color=FARBE_EULER,
+    plt.loglog(lam_betraege, max_fehler, "v-", color=FARBE_EULER, markersize=4,
                label=f"Euler explizit, h = {komma(H_GENAU)}")
     plt.axhline(T_PR * H_GENAU / 2, color=FARBE_SCHRANKE, linestyle="--",
                 label=f"Schranke T h / 2 = {komma(T_PR * H_GENAU / 2)}")
@@ -336,21 +338,25 @@ def main():
               f"{betrag:9.4f} {vorhersage:>11} {np.max(fehler):12.3e}")
 
     # 3) Genauigkeit: explizites Euler mit festem h für viele lambda im stabilen Bereich.
-    print()
-    print(f"Aufgabe 3: Genauigkeit, explizites Euler mit h = {H_GENAU}, "
-          f"Schranke T h / 2 = {T_PR * H_GENAU / 2}")
-    print(f"{'lambda':>7} {'z':>6} {'|R(z)|':>7} {'max. Fehler':>12} {'unter T h/2':>12}")
+    schranke = T_PR * H_GENAU / 2
     max_fehler_genau = []
     for lam in LAMBDA_GENAU:
         ts, abweichung, z, betrag = a3_versuch("Euler explizit", lam, H_GENAU)
-        fehler = np.abs(abweichung)
-        max_fehler_genau.append(np.max(fehler))
-        if np.max(fehler) <= T_PR * H_GENAU / 2:
-            unter_schranke = "ja"
-        else:
-            unter_schranke = "nein"
-        print(f"{lam:7.0f} {z:6.2f} {betrag:7.3f} {np.max(fehler):12.3e} "
-              f"{unter_schranke:>12}")
+        max_fehler_genau.append(np.max(np.abs(abweichung)))
+    max_fehler_genau = np.array(max_fehler_genau)
+    j_groesster = np.argmax(max_fehler_genau)
+    j_kleinster = np.argmin(max_fehler_genau)
+    print()
+    print(f"Aufgabe 3: Genauigkeit, explizites Euler mit h = {H_GENAU}, "
+          f"{len(LAMBDA_GENAU)} Läufe für lambda von {LAMBDA_GENAU[0]:g} "
+          f"bis {LAMBDA_GENAU[-1]:g}")
+    print(f"  Schranke T h / 2 = {schranke}")
+    print(f"  größter Fehler  = {max_fehler_genau[j_groesster]:.3e} "
+          f"bei lambda = {LAMBDA_GENAU[j_groesster]:.3f}")
+    print(f"  kleinster Fehler = {max_fehler_genau[j_kleinster]:.3e} "
+          f"bei lambda = {LAMBDA_GENAU[j_kleinster]:.3f}")
+    print(f"  Läufe unter der Schranke: {np.sum(max_fehler_genau <= schranke)} "
+          f"von {len(LAMBDA_GENAU)}")
 
     plotte_stabilitaetsgebiete(re, im, betrag_R,
                                [H_INSTABIL * LAMBDA_INSTABIL, H_STEIF * LAMBDA_STEIF])
