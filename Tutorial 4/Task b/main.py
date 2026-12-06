@@ -127,15 +127,15 @@ def a3_reelle_grenze(A, b, c):
 
 
 def a3_versuch(name, lam, h):
-    """Löse Prothero-Robinson mit y0 = 1 und gib Zeiten, Fehler, z und |R(z)| zurück."""
+    """Löse Prothero-Robinson mit y0 = 1; gib t, Fehler mit Vorzeichen, z und |R(z)|."""
     A, b, c = task_a.tableau(name)
     f, J = prothero_robinson(lam)
     N = round(T_PR / h)
     ts, Y = task_a.loese(f, J, A, b, c, np.array([1.0]), T_PR, N)
     # Mit y0 = 1 ist die exakte Lösung cos(t), für jedes lambda.
-    fehler = np.abs(Y[:, 0] - np.cos(ts))
+    abweichung = Y[:, 0] - np.cos(ts)
     z = h * lam
-    return ts, fehler, z, abs(stabilitaetsfunktion(A, b, c, z))
+    return ts, abweichung, z, abs(stabilitaetsfunktion(A, b, c, z))
 
 
 def a4_vorhersage(A, b, c, T, Lambda_ref, k_min, k_max):
@@ -223,6 +223,29 @@ def plotte_instabilitaet(ts, fehler_euler, fehler_rk4, R_euler):
     speichere_diagramm([plt.gca()], "aufgabe3_instabilitaet.png")
 
 
+def plotte_instabilitaet_vorzeichen(ts, abweichung_euler, abweichung_rk4):
+    """Zeichne den Fehler mit Vorzeichen statt seines Betrags."""
+    plt.figure(figsize=(9, 5))
+    z = H_INSTABIL * LAMBDA_INSTABIL
+    A, b, c = task_a.tableau("Euler explizit")
+    # R(z) ist hier reell; ein negatives R(z) dreht das Vorzeichen in jedem Schritt um.
+    R_euler = stabilitaetsfunktion(A, b, c, z).real
+    plt.plot(ts, abweichung_euler, "v-", color=FARBE_EULER,
+             label=f"Euler explizit, z = {komma(z)}: instabil")
+    plt.plot(ts, abweichung_rk4, "*-", color=FARBE_RK4,
+             label=f"RK4, z = {komma(z)}: stabil")
+    j = np.arange(1, len(ts))
+    plt.plot(ts[1:], abweichung_euler[1] * R_euler ** (j - 1), "--", color=FARBE_SCHRANKE,
+             label=f"Vorhersage: Faktor R(z) = {komma(R_euler)} pro Schritt")
+    # Linear zwischen -0,1 und 0,1, damit RK4 sichtbar bleibt; außerhalb logarithmisch.
+    plt.yscale("symlog", linthresh=0.1)
+    plt.xlabel("Zeit t")
+    plt.ylabel(r"Fehler $y_j - \cos t_j$")
+    plt.title(f"Aufgabe 3: Instabilität mit Vorzeichen (λ = {komma(LAMBDA_INSTABIL)}, "
+              f"h = {komma(H_INSTABIL)})")
+    speichere_diagramm([plt.gca()], "aufgabe3_instabilitaet_vorzeichen.png")
+
+
 def plotte_steifheit(ergebnisse):
     """Zeichne den Fehler aller sechs Verfahren bei gleichem steifem lambda und h."""
     plt.figure(figsize=(9, 5))
@@ -302,8 +325,9 @@ def main():
         versuche.append(("Steifheit", name, LAMBDA_STEIF, H_STEIF))
     ergebnisse = {}
     for versuch, name, lam, h in versuche:
-        ts, fehler, z, betrag = a3_versuch(name, lam, h)
-        ergebnisse[(versuch, name)] = (ts, fehler, betrag)
+        ts, abweichung, z, betrag = a3_versuch(name, lam, h)
+        fehler = np.abs(abweichung)
+        ergebnisse[(versuch, name)] = (ts, fehler, betrag, abweichung)
         if betrag <= 1:
             vorhersage = "stabil"
         else:
@@ -318,7 +342,8 @@ def main():
     print(f"{'lambda':>7} {'z':>6} {'|R(z)|':>7} {'max. Fehler':>12} {'unter T h/2':>12}")
     max_fehler_genau = []
     for lam in LAMBDA_GENAU:
-        ts, fehler, z, betrag = a3_versuch("Euler explizit", lam, H_GENAU)
+        ts, abweichung, z, betrag = a3_versuch("Euler explizit", lam, H_GENAU)
+        fehler = np.abs(abweichung)
         max_fehler_genau.append(np.max(fehler))
         if np.max(fehler) <= T_PR * H_GENAU / 2:
             unter_schranke = "ja"
@@ -329,12 +354,14 @@ def main():
 
     plotte_stabilitaetsgebiete(re, im, betrag_R,
                                [H_INSTABIL * LAMBDA_INSTABIL, H_STEIF * LAMBDA_STEIF])
-    ts, fehler_euler, R_euler = ergebnisse[("Instabilität", "Euler explizit")]
-    ts, fehler_rk4, _ = ergebnisse[("Instabilität", "RK4")]
+    euler = ergebnisse[("Instabilität", "Euler explizit")]
+    ts, fehler_euler, R_euler, abweichung_euler = euler
+    ts, fehler_rk4, _, abweichung_rk4 = ergebnisse[("Instabilität", "RK4")]
     plotte_instabilitaet(ts, fehler_euler, fehler_rk4, R_euler)
+    plotte_instabilitaet_vorzeichen(ts, abweichung_euler, abweichung_rk4)
     steif = {}
     for name in VERFAHREN:
-        ts, fehler, _ = ergebnisse[("Steifheit", name)]
+        ts, fehler, _, _ = ergebnisse[("Steifheit", name)]
         steif[name] = (ts, fehler)
     plotte_steifheit(steif)
     plotte_genauigkeit(np.abs(LAMBDA_GENAU), max_fehler_genau)

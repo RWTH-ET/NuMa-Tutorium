@@ -118,6 +118,7 @@ Dabei ist $R(h\lambda)^{N-1-j}$ der Teil für die **Stabilität** und $\tau_j$ d
 Jeder Versuch hat ein eigenes Diagramm (mehr dazu unter „Diagramme lesen“):
 
 - **Instabilität:** `aufgabe3_instabilitaet.png`. Der gemessene Fehler ist jeweils der höchste Punkt einer Kurve. Bei Euler ist das der rechte Rand bei $t=10$.
+  Dazu zeigt `aufgabe3_instabilitaet_vorzeichen.png` denselben Versuch ohne Betrag, also mit Vorzeichen.
 - **Steifheit:** `aufgabe3_steifheit.png`. Die riesigen Fehler der expliziten Verfahren liegen weit über dem oberen Bildrand bei $10^{30}$. Sie stehen nur in der Konsolenausgabe. Die Fehler der impliziten Verfahren sind die höchsten Punkte der gestrichelten Kurven.
 - **Genauigkeit:** `aufgabe3_genauigkeit.png`. Jeder Punkt ist der maximale Fehler für ein $\lambda$. Der Wert $3{,}6\cdot10^{-3}$ ist der Punkt ganz links bei $|\lambda|=1$.
 
@@ -172,6 +173,18 @@ In jedem der sechs Teilbilder ist farbig $|R(z)|<1$, die Linie ist der Rand $|R(
 ![Fehler über der Zeit: Euler wächst gerade nach oben, RK4 bleibt klein](aufgabe3_instabilitaet.png)
 
 Aufgetragen ist der Fehler $|y_j-\cos t_j|$ über der Zeit, mit $\lambda=-10$ und $h=0{,}25$. Auf der logarithmischen Achse wird Wachstum um den Faktor $1{,}5$ pro Schritt zur Geraden. Die graue gestrichelte Linie ist die Vorhersage. Sie hat dieselbe Steigung wie der Euler-Fehler (lila Dreiecke), der bis $t=10$ auf rund $1{,}4\cdot10^{5}$ steigt. RK4 (rosa Sterne) bleibt mit gleichem $h$ unter rund $0{,}03$.
+
+### `aufgabe3_instabilitaet_vorzeichen.png` – Versuch Instabilität mit Vorzeichen
+
+![Fehler mit Vorzeichen: Euler springt immer weiter zwischen plus und minus hin und her, RK4 bleibt nahe null](aufgabe3_instabilitaet_vorzeichen.png)
+
+Das ist derselbe Versuch wie oben, aber aufgetragen ist der Fehler $y_j-\cos t_j$ selbst, nicht sein Betrag. Die Achse ist zwischen $-0{,}1$ und $0{,}1$ linear, außerhalb logarithmisch. So passen der kleine RK4-Fehler und der riesige Euler-Fehler in ein Bild.
+
+Jetzt sieht man, was der Betrag versteckt: Der Euler-Fehler (lila Dreiecke) wechselt in jedem Schritt das Vorzeichen. Der Grund ist $R(z)=1+z=1-2{,}5=-1{,}5$. Der Faktor ist negativ. Jeder Schritt dreht also das Vorzeichen um und macht den Fehler $1{,}5$-mal so groß. Die graue gestrichelte Vorhersage $e_1\cdot R(z)^{j-1}$ zackt genauso und liegt fast genau auf den Dreiecken. Am Ende bei $t=10$ ist der Euler-Fehler rund $-1{,}4\cdot10^{5}$.
+
+> **Einfach erklärt:** Ein Fehler von $0{,}1$ wird mit $-1{,}5$ multipliziert. Daraus wird $-0{,}15$, dann $+0{,}225$, dann $-0{,}3375$. Das Vorzeichen kippt jedes Mal, die Größe wächst jedes Mal. Wie eine Schaukel, die bei jedem Ausschlag einen Stoß bekommt: Sie pendelt hin und her und schwingt immer weiter aus. Das Bild mit dem Betrag zeigt nur die wachsende Weite, dieses Bild zeigt auch das Hin und Her.
+
+RK4 (rosa Sterne) hat dagegen $R(z)\approx0{,}65$, also positiv und kleiner als $1$. Sein Fehler zackt nicht. Er bleibt zwischen rund $-0{,}025$ und $+0{,}025$ und ändert sich nur langsam.
 
 ### `aufgabe3_steifheit.png` – Versuch Steifheit
 

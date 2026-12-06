@@ -8,6 +8,7 @@ neue unten anhängen, bestehende nicht umfärben.
 - `plt.figure(figsize=(9, 5))`, speichern mit `dpi=160`
 - `plt.grid(True, which="both", alpha=0.3)`
 - Fehler und Konditionszahlen auf `semilogy`, Fehler über der Schrittweite $h$ auf `loglog`
+- Fehler mit Vorzeichen auf `symlog` mit `linthresh`, sodass kleine Fehler im linearen Teil sichtbar bleiben (Task b: `linthresh=0.1`)
 - Gemessene Ordnung $q$ über $h$ auf `semilogx`, Konsistenzordnungen $p$ als graue `--`-Linien
 - Dichte Kurven (Tausende Punkte) ohne Marker mit `-`; bei einigen Hundert Punkten den Marker mit `markevery` ausdünnen
 - Stabilitätsgebiete: Fläche `contourf` in der Farbe des Verfahrens mit `alpha=0.35`, Rand $|R(z)|=1$ als `contour` in derselben Farbe
