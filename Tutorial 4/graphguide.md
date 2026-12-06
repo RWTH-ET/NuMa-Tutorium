@@ -11,6 +11,8 @@ neue unten anhängen, bestehende nicht umfärben.
 - Fehler mit Vorzeichen auf `symlog` mit `linthresh`, sodass kleine Fehler im linearen Teil sichtbar bleiben (Task b: `linthresh=0.1`)
 - Gemessene Ordnung $q$ über $h$ auf `semilogx`, Konsistenzordnungen $p$ als graue `--`-Linien
 - Dichte Kurven (Tausende Punkte) ohne Marker mit `-`; bei einigen Hundert Punkten den Marker mit `markevery` ausdünnen
+- Fehlerachse nur so weit wie nötig (Task c: $10^{-11}$ bis $10^{2}$); explodierende Fehler dürfen oben aus dem Bild laufen, ein grauer Text weist darauf hin
+- Viele Legendeneinträge (mehr als etwa 6) unter das Bild: `bbox_to_anchor=(0.5, -0.15)`, `loc="upper center"`, Spalten nach Gruppen (explizit, implizit, Referenzen)
 - Stabilitätsgebiete: Fläche `contourf` in der Farbe des Verfahrens mit `alpha=0.35`, Rand $|R(z)|=1$ als `contour` in derselben Farbe
 
 ## Zuordnung
@@ -19,7 +21,7 @@ neue unten anhängen, bestehende nicht umfärben.
 |---|---|---|---|---|
 | Ziel / Toleranz | `black` | `--` | `FARBE_ZIEL` | Task c |
 | Schranke / Referenz (z. B. exakte Lösung, Konsistenzordnung $p$, Stabilitätsgrenze, Schranke $Th/2$) | `gray` | `--` | `FARBE_SCHRANKE` | Task a, Task b, Task c |
-| Zweite Referenz im selben Bild (z. B. Stabilitätsgrenze neben $Th/2$) | `gray` | `:` | `FARBE_SCHRANKE` | Task b |
+| Zweite Referenz im selben Bild (z. B. Stabilitätsgrenze neben $Th/2$ oder RK4-Grenze neben Euler/Heun) | `gray` | `:` | `FARBE_SCHRANKE` | Task b, Task c |
 | Lösung $y$ (bei Van der Pol $x$) | `tab:blue` | `o-` | `FARBE_Y` | Task b |
 | Explizites Euler-Verfahren | `tab:purple` | `v-` | `FARBE_EULER` | Task a, Task b, Task c |
 | Verfahren von Heun | `tab:brown` | `x-` | `FARBE_HEUN` | Task a, Task b, Task c |

@@ -35,7 +35,7 @@ $$
 |1+h\lambda|\le 1\quad\Longleftrightarrow\quad h\le\frac{2}{|\lambda|}=2\cdot10^{-4}.
 $$
 
-Dabei ist $z=h\lambda$. In `aufgabe5_fehler_ueber_h.png` ist diese Grenze die graue gestrichelte senkrechte Linie bei $h=2\cdot10^{-4}$. Das Programm misst die Grenze für alle expliziten Verfahren und gibt sie in der Konsole aus: Euler und Heun vertragen $|h\lambda|\le2$, also mindestens $50.000$ Schritte. RK4 verträgt $|h\lambda|\le2{,}785$, also mindestens $35.907$ Schritte. Die drei impliziten Verfahren sind **A-stabil**: $|R(z)|\le1$ für alle $z$ mit negativem Realteil. Für sie gibt es keine solche Grenze.
+Dabei ist $z=h\lambda$. In `aufgabe5_fehler_ueber_h.png` ist diese Grenze die graue gestrichelte senkrechte Linie bei $h=2\cdot10^{-4}$. Das Programm misst die Grenze für alle expliziten Verfahren und gibt sie in der Konsole aus: Euler und Heun vertragen $|h\lambda|\le2$, also mindestens $50.000$ Schritte. RK4 verträgt $|h\lambda|\le2{,}785$, also mindestens $35.907$ Schritte. Diese Grenze ist im selben Bild die graue gepunktete Linie bei $h\approx2{,}8\cdot10^{-4}$. Die drei impliziten Verfahren sind **A-stabil**: $|R(z)|\le1$ für alle $z$ mit negativem Realteil. Für sie gibt es keine solche Grenze.
 
 ## Wie genau sind die Verfahren im steifen Bereich?
 
@@ -62,18 +62,18 @@ Die Rangliste stammt aus der Konsolenausgabe. In `aufgabe5_aufwand.png` ist jede
 
 | Platz | Verfahren | $N$ | $h$ | Laufzeit |
 |---|---|---|---|---|
-| 1 | Crank-Nicolson | $289$ | $0{,}0346$ | $12{,}4\,\mathrm{ms}$ |
-| 2 | Euler explizit | $70.711$ | $1{,}41\cdot10^{-4}$ | $37{,}6\,\mathrm{ms}$ |
-| 3 | Heun | $80.902$ | $1{,}24\cdot10^{-4}$ | $67{,}0\,\mathrm{ms}$ |
-| 4 | RK4 | $44.984$ | $2{,}22\cdot10^{-4}$ | $67{,}3\,\mathrm{ms}$ |
-| 5 | Gauß | $2.194$ | $4{,}56\cdot10^{-3}$ | $97{,}6\,\mathrm{ms}$ |
-| 6 | Euler implizit | $50.000$ | $2\cdot10^{-4}$ | $1792\,\mathrm{ms}$ |
+| 1 | Crank-Nicolson | $289$ | $0{,}0346$ | $11{,}2\,\mathrm{ms}$ |
+| 2 | Euler explizit | $70.711$ | $1{,}41\cdot10^{-4}$ | $36{,}2\,\mathrm{ms}$ |
+| 3 | Heun | $80.902$ | $1{,}24\cdot10^{-4}$ | $62{,}8\,\mathrm{ms}$ |
+| 4 | RK4 | $44.984$ | $2{,}22\cdot10^{-4}$ | $64{,}9\,\mathrm{ms}$ |
+| 5 | Gauß | $2.194$ | $4{,}56\cdot10^{-3}$ | $87{,}5\,\mathrm{ms}$ |
+| 6 | Euler implizit | $50.000$ | $2\cdot10^{-4}$ | $1598\,\mathrm{ms}$ |
 
-Die **Top 3** sind also Crank-Nicolson, Euler explizit und Heun. Heun und RK4 liegen aber praktisch gleichauf. Welches von beiden Platz 3 bekommt, entscheidet der Zufall der Zeitmessung. Laufzeiten hängen außerdem vom Rechner ab. Die Schrittzahlen $N$ und die Fehler sind dagegen auf jedem Rechner gleich.
+Die **Top 3** sind also Crank-Nicolson, Euler explizit und Heun. Heun und RK4 liegen aber praktisch gleichauf, rund $2\,\mathrm{ms}$ auseinander. Welches von beiden Platz 3 bekommt, entscheidet der Zufall der Zeitmessung. Laufzeiten hängen außerdem vom Rechner ab. Die Schrittzahlen $N$ und die Fehler sind dagegen auf jedem Rechner gleich.
 
 > **Einfach erklärt:** Warum schlägt das einfache Euler-Verfahren RK4? Wir zählen, wie oft die rechte Seite $f$ ausgewertet wird. Euler: $70.711$ Schritte mal $1$ Stufe, also rund $71.000$ Auswertungen. RK4: $44.984$ Schritte mal $4$ Stufen, also rund $180.000$. Heun: $80.902$ mal $2$, also rund $162.000$. Die Stabilität erzwingt bei allen fast dasselbe $h$, deshalb gewinnt das Verfahren mit der wenigsten Arbeit pro Schritt. Die Zahl der Auswertungen steht in keinem Diagramm. In `aufgabe5_aufwand.png` sieht man nur ihre Folge: Der lila Marker von Euler liegt links von den Markern von Heun und RK4.
 
-Ein impliziter Schritt ist teuer. Das Programm löst pro Schritt ein kleines Gleichungssystem mit dem Newton-Verfahren. Beim impliziten Euler-Verfahren kostet ein Schritt so rund $36\,\mu\mathrm{s}$, beim expliziten rund $0{,}5\,\mu\mathrm{s}$. Das ist jeweils die Laufzeit aus der Rangliste geteilt durch $N$. Implizit lohnt sich also nur, wenn es viel größere Schritte erlaubt. Crank-Nicolson schafft das: $289$ statt $70.711$ Schritte.
+Ein impliziter Schritt ist teuer. Das Programm löst pro Schritt ein kleines Gleichungssystem mit dem Newton-Verfahren. Beim impliziten Euler-Verfahren kostet ein Schritt so rund $32\,\mu\mathrm{s}$, beim expliziten rund $0{,}5\,\mu\mathrm{s}$. Das ist jeweils die Laufzeit aus der Rangliste geteilt durch $N$. Implizit lohnt sich also nur, wenn es viel größere Schritte erlaubt. Crank-Nicolson schafft das: $289$ statt $70.711$ Schritte.
 
 ## Diagramme lesen
 
@@ -81,13 +81,13 @@ Ein impliziter Schritt ist teuer. Das Programm löst pro Schritt ein kleines Gle
 
 ![Maximaler Fehler über der Schrittweite für alle sechs Verfahren](aufgabe5_fehler_ueber_h.png)
 
-Große $h$ liegen rechts, kleine links. Die schwarze gestrichelte waagrechte Linie ist die Toleranz $10^{-8}$. Die expliziten Verfahren (durchgezogen: lila Euler, braun Heun, rosa RK4) explodieren, solange $h$ über ihrer Stabilitätsgrenze liegt. Ihre Fehler liegen dann über dem oberen Bildrand, man sieht nur die steilen Linien ganz links. Die graue gestrichelte senkrechte Linie zeigt die Grenze von Euler und Heun. Bei $h=1$ ist der Fehler von Euler rund $4{,}6\cdot10^{35}$. Erst bei $h\approx1{,}2\cdot10^{-4}$ fallen sie unter die Toleranz. Die impliziten Verfahren (gestrichelt: olivgrün Euler implizit, türkis Crank-Nicolson, dunkelblau Gauß) sind bei jedem $h$ stabil. Euler implizit und Crank-Nicolson fallen mit Steigung 1 bzw. 2. Gauß fällt bei großem $h$ nur etwa wie $h^2$: von $0{,}057$ bei $h=1$ auf $0{,}014$ bei $h=0{,}5$. Erst bei kleinem $h$ zeigt es Ordnung 4: von $1{,}35\cdot10^{-6}$ auf $8{,}6\cdot10^{-8}$, ein Faktor rund 16 pro Halbierung.
+Große $h$ liegen rechts, kleine links. Die schwarze gestrichelte waagrechte Linie ist die Toleranz $10^{-8}$. Die expliziten Verfahren (durchgezogen: lila Euler, braun Heun, rosa RK4) explodieren, solange $h$ über ihrer Stabilitätsgrenze liegt. Ihre Fehler liegen dann über dem oberen Bildrand, man sieht nur die steilen Linien ganz links. Darauf weist auch der graue Text oben im Bild hin. Die graue gestrichelte senkrechte Linie zeigt die Grenze von Euler und Heun, die graue gepunktete die von RK4. Die Legende unter dem Bild ordnet die Kurven in drei Spalten: explizite Verfahren, implizite Verfahren, Referenzlinien. Bei $h=1$ ist der Fehler von Euler rund $4{,}6\cdot10^{35}$. Erst bei $h\approx1{,}2\cdot10^{-4}$ fallen sie unter die Toleranz. Die impliziten Verfahren (gestrichelt: olivgrün Euler implizit, türkis Crank-Nicolson, dunkelblau Gauß) sind bei jedem $h$ stabil. Euler implizit und Crank-Nicolson fallen mit Steigung 1 bzw. 2. Gauß fällt bei großem $h$ nur etwa wie $h^2$: von $0{,}057$ bei $h=1$ auf $0{,}014$ bei $h=0{,}5$. Erst bei kleinem $h$ zeigt es Ordnung 4: von $1{,}35\cdot10^{-6}$ auf $8{,}6\cdot10^{-8}$, ein Faktor rund 16 pro Halbierung.
 
 ### `aufgabe5_aufwand.png` – Fehler über der Laufzeit
 
 ![Fehler über der Laufzeit, die gewählten Schrittweiten sind groß markiert](aufgabe5_aufwand.png)
 
-Hier steht die Laufzeit nach rechts, also ist links schnell. Es zählt, wer zuerst die schwarze Linie erreicht. Die großen Marker mit schwarzem Rand sind die gewählten Schrittzahlen aus der Rangliste. Der türkise Marker von Crank-Nicolson liegt ganz links, also am schnellsten. Der olivgrüne Marker von Euler implizit liegt ganz rechts. Die expliziten Verfahren stürzen fast senkrecht ab, sobald sie stabil werden. Danach sind sie sofort genau genug.
+Hier steht die Laufzeit nach rechts, also ist links schnell. Es zählt, wer zuerst die schwarze Linie erreicht. Die großen Marker mit schwarzem Rand sind die gewählten Schrittzahlen aus der Rangliste, so steht es auch in der Legende. Der braune Marker von Heun und der rosa von RK4 liegen fast aufeinander, weil beide rund $63$ bis $65\,\mathrm{ms}$ brauchen. Der türkise Marker von Crank-Nicolson liegt ganz links, also am schnellsten. Der olivgrüne Marker von Euler implizit liegt ganz rechts. Die expliziten Verfahren stürzen fast senkrecht ab, sobald sie stabil werden. Danach sind sie sofort genau genug.
 
 ## Kurz gesagt
 
